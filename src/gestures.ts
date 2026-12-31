@@ -16,5 +16,13 @@ export const GESTURES = {
   text: { L: HANG, R: [[0.1, -1, 0.2], [-0.32, 0.22, 0.9]], phone: true },
   talk: { L: HANG, R: [[0.2, -1, 0.12], [-0.1, 0.1, 1]] },
   point: { L: HANG, R: HANG },
+  hips: { L: [[0.82, -1, -0.42], [-0.86, -0.42, 0.62]], R: [[0.82, -1, -0.42], [-0.86, -0.42, 0.62]] },
+  touch: { L: HANG, R: [[0.1, -0.62, 0.78], [0.02, 0.42, 0.92]] },
+  hair: { L: HANG, R: [[0.55, 0.1, 0.72], [-0.62, 0.72, -0.3]] },
+  cheer: { L: [[0.42, 0.95, 0.2], [0.02, 1, 0.22]], R: [[0.42, 0.95, 0.2], [0.02, 1, 0.22]] },
+  clap: { L: [[0.22, -1, 0.42], [-0.42, 0.42, 0.82]], R: [[0.22, -1, 0.42], [-0.42, 0.42, 0.82]] },
 } as const satisfies Record<string, Record<Side, ArmShape> & { phone?: boolean }>;
 export type Gesture = keyof typeof GESTURES;
+
+/** @internal Arms that are up. They come down again after a few seconds. */
+export const RAISED: ReadonlySet<Gesture> = new Set<Gesture>(["chin", "text", "film", "point", "touch", "hair", "cheer", "clap"]);

@@ -43,7 +43,7 @@ export function findNormals(bare: Bare) {
 }
 
 /** Evens out a surface. Points on its edge only follow the edge, so that a hem stays a hem. */
-function smooth(position: Float32Array | number[], index: ArrayLike<number>, times: number, edge: ReadonlySet<number>) {
+function smooth(position: number[], index: ArrayLike<number>, times: number, edge: ReadonlySet<number>) {
   const count = position.length / 3;
   const near: Set<number>[] = Array.from({ length: count }, () => new Set());
   for (let i = 0; i < index.length; i += 3) {
@@ -80,6 +80,12 @@ export interface Stitch {
   inside: number;
 }
 
+/** A shape on a piece of cloth: the place where every one of `inside` is above 0. Each is a smooth measure, such as how far it is to a line. */
+export interface Trim {
+  colour: Color;
+  inside: readonly ((at: Stitch) => number)[];
+}
+
 export interface Piece {
   /** Above 0 where the piece is. The edge runs exactly where it is 0, also through the middle of a triangle. */
   covers: (point: number) => number;
@@ -90,6 +96,8 @@ export interface Piece {
   /** Shapes the piece before it is smoothed. */
   hang?: (at: Stitch) => void;
   paint: (at: Stitch, into: Color) => void;
+  /** Stripes, cuffs and other shapes in a colour of their own, with clean edges. A later one lies over an earlier one. */
+  trims?: readonly Trim[];
   /** Turns the edge in towards the body, so that cloth looks thick. */
   rim?: boolean;
 }
@@ -190,7 +198,7 @@ export class Wardrobe {
     const edge = new Set([...lines.values()].flat());
 
     const count = depth.length;
-    const position = new Float32Array(rest);
+    const position = [...rest];
     const at: Stitch = { x: 0, y: 0, z: 0, inside: 0 };
     for (let point = 0; point < count; point++) {
       Object.assign(at, { x: rest[point * 3], y: rest[point * 3 + 1], z: rest[point * 3 + 2], inside: depth[point] });
@@ -203,23 +211,34 @@ export class Wardrobe {
     if (piece.smooth) smooth(position, index, piece.smooth, edge);
     const least = piece.least ?? 0;
     const place = (point: number, colour: Color) => this.point(position[point * 3], position[point * 3 + 1], position[point * 3 + 2], colour, weights[point]);
-    const first = this.position.length / 3;
+    const stitch = (point: number) => Object.assign(at, { x: rest[point * 3], y: rest[point * 3 + 1], z: rest[point * 3 + 2], inside: depth[point] });
     for (let point = 0; point < count; point++) {
       const stands = [0, 1, 2].reduce((sum, axis) => sum + (position[point * 3 + axis] - rest[point * 3 + axis]) * outwards[point * 3 + axis], 0);
       if (stands < least) for (let axis = 0; axis < 3; axis++) position[point * 3 + axis] += outwards[point * 3 + axis] * (least - stands);
       position[point * 3 + 1] = max(0, position[point * 3 + 1]);
-      Object.assign(at, { x: rest[point * 3], y: rest[point * 3 + 1], z: rest[point * 3 + 2], inside: depth[point] });
-      piece.paint(at, this.paint);
-      place(point, this.paint);
     }
-    for (const number of index) this.index.push(first + number);
+    const trims = piece.trims ?? [];
+    const cloth = trims.length ? cutTrims(trims, { position, rest, weights, depth, index }) : index.map(() => 0);
+    const placed = new Map<string, number>();
+    for (const [i, point] of index.entries()) {
+      const trim = cloth[Math.floor(i / 3)];
+      const key = `${point},${trim}`;
+      let number = placed.get(key);
+      if (number === undefined) {
+        piece.paint(stitch(point), this.paint);
+        if (trim) this.paint.copy(trims[trim - 1].colour);
+        number = place(point, this.paint);
+        placed.set(key, number);
+      }
+      this.index.push(number);
+    }
     if (!piece.rim) return;
     const outer = new Map<number, [number, number]>();
     const turnIn = (point: number) => {
       const known = outer.get(point);
       if (known) return known;
-      Object.assign(at, { x: rest[point * 3], y: rest[point * 3 + 1], z: rest[point * 3 + 2], inside: 0 });
-      piece.paint(at, this.paint);
+      piece.paint(stitch(point), this.paint);
+      for (const trim of trims) if (trim.inside.every((measure) => measure(at) > 0)) this.paint.copy(trim.colour);
       this.paint.multiplyScalar(0.7);
       const made: [number, number] = [place(point, this.paint), this.point(rest[point * 3], max(0, rest[point * 3 + 1]), rest[point * 3 + 2], this.paint.multiplyScalar(0.6), weights[point])];
       outer.set(point, made);
@@ -284,6 +303,60 @@ function blend(a: Weights, b: Weights, part: number): Weights {
   for (const [bone, weight] of a) sum.set(bone, weight * (1 - part));
   for (const [bone, weight] of b) sum.set(bone, (sum.get(bone) ?? 0) + weight * part);
   return [...sum];
+}
+
+/** Cuts the triangles of a piece along the edges of its trims, and says for each triangle which trim it is part of (0 for none). */
+function cutTrims(trims: readonly Trim[], piece: { position: number[]; rest: number[]; weights: Weights[]; depth: number[]; index: number[] }): number[] {
+  const { position, rest, weights, depth } = piece;
+  let triangles: [a: number, b: number, c: number, trim: number][] = [];
+  for (let i = 0; i < piece.index.length; i += 3) triangles.push([piece.index[i], piece.index[i + 1], piece.index[i + 2], 0]);
+  for (const [number, { inside }] of trims.entries()) {
+    const done: typeof triangles = [];
+    let within = triangles;
+    for (const measure of inside) {
+      const known = new Map<number, number>();
+      const value = (point: number) => {
+        const old = known.get(point);
+        if (old !== undefined) return old;
+        const made = measure({ x: rest[point * 3], y: rest[point * 3 + 1], z: rest[point * 3 + 2], inside: depth[point] });
+        known.set(point, made);
+        return made;
+      };
+      const cuts = new Map<string, number>();
+      const cut = (a: number, b: number) => {
+        const [from, to] = a < b ? [a, b] : [b, a];
+        const key = `${from},${to}`;
+        const old = cuts.get(key);
+        if (old !== undefined) return old;
+        const part = value(from) / (value(from) - value(to));
+        for (const list of [position, rest]) for (let axis = 0; axis < 3; axis++) list.push(list[from * 3 + axis] * (1 - part) + list[to * 3 + axis] * part);
+        weights.push(blend(weights[from], weights[to], part));
+        depth.push(depth[from] * (1 - part) + depth[to] * part);
+        cuts.set(key, depth.length - 1);
+        return depth.length - 1;
+      };
+      const kept: typeof triangles = [];
+      for (const triangle of within) {
+        const [a, b, c, trim] = triangle;
+        const above = [a, b, c].filter((point) => value(point) > 0).length;
+        if (above === 3) kept.push(triangle);
+        else if (above === 0) done.push(triangle);
+        else {
+          const sides: [number[], number[]] = [[], []];
+          for (const [from, to] of [[a, b], [b, c], [c, a]]) {
+            sides[value(from) > 0 ? 0 : 1].push(from);
+            if (value(from) > 0 !== value(to) > 0) for (const side of sides) side.push(cut(from, to));
+          }
+          for (const [which, side] of sides.entries()) for (let k = 2; k < side.length; k++) (which ? done : kept).push([side[0], side[k - 1], side[k], trim]);
+        }
+      }
+      within = kept;
+    }
+    triangles = [...done, ...within.map(([a, b, c]): (typeof triangles)[number] => [a, b, c, number + 1])];
+  }
+  piece.index.length = 0;
+  for (const [a, b, c] of triangles) piece.index.push(a, b, c);
+  return triangles.map(([, , , trim]) => trim);
 }
 
 /** How far the figure reaches at each height, for things that go round it, such as a skirt or long hair. */

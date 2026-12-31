@@ -81,9 +81,9 @@ scene.add(crowd.group);
 crowd.update(time, step);
 ```
 
-You say where each person is and what they do. `crowd.scare({ x, y, z }, metres)` makes those nearby step back with their arms up. `hand` in `add` gets the bone of a hand, for something to hold.
+You say where each person is and what they are there for. Nobody keeps a pose: people look round, talk to who is next to them, point, take a photo for a moment, shift their weight and take a few steps, and those who sit move too. Give a crew its clothes with `look: { outfit: 'uniform', uniform: 'garden', job: 'gardener' }`. `crowd.scare({ x, y, z }, metres)` makes those nearby step back with their arms up. `hand` in `add` gets the bone of a hand, for something to hold.
 
-それぞれの位置と動作を自分で決めます。`crowd.scare({ x, y, z }, metres)` を呼ぶと、近くの人が両腕を上げて後ずさりします。`add` の `hand` は手のボーンを受け取るので、物を持たせられます。
+それぞれの位置と主な動作を自分で決めます。同じ姿勢のままの人はいません。周りを見たり、隣の人と話したり、指をさしたり、少し写真を撮ったり、重心を移したり、数歩歩いたりします。座っている人も動きます。乗組員の服装は `look: { outfit: 'uniform', uniform: 'garden', job: 'gardener' }` で指定します。`crowd.scare({ x, y, z }, metres)` を呼ぶと、近くの人が両腕を上げて後ずさりします。`add` の `hand` は手のボーンを受け取るので、物を持たせられます。
 
 ## One person / ひとり
 
@@ -96,8 +96,9 @@ scene.add(swimmer.root);
 swimmer.update(time);
 ```
 
-- **Poses / ポーズ:** `stand` `watch` `point` `phone` `cheer` `walk` `palm` `wrist` `lean` `sit` `recline` `lie` `swim` `snorkel` `tread`
-- **Clothes / 服装:** `everyday` `shorts` `swimsuit` `wetsuit` `silhouette`
+- **Poses / ポーズ:** `stand` `watch` `point` `phone` `cheer` `touch` `walk` `palm` `wrist` `lean` `sit` `recline` `lie` `swim` `snorkel` `tread`
+- **Clothes / 服装:** `everyday` `shorts` `swimsuit` `wetsuit` `uniform` `silhouette`
+- **Uniforms / 制服:** `garden` `thunder` `harbour` `officer` `deck`, with a colour for each job: `pilot` `engineer` `gardener` `medic` `host`
 - **Looks / 見た目:** `build` (`man` `woman`), `haircut` (`short` `cropped` `bob` `long` `ponytail` `bun`), `skin`, `hair`, `colour`, `height`. Chance picks what you leave out. / 指定しないものは自動で選ばれます。
 - **In the water / 水中用:** `gear` adds a mask, snorkel and fins, and `ring` a swim ring. / `gear` はマスク、シュノーケル、フィン、`ring` は浮き輪です。
 

@@ -1,10 +1,10 @@
-import { Group } from "three";
 import type { BufferGeometry, Material, Object3D, SkinnedMesh } from "three";
+import { Group } from "three";
 import { Feet, type Walker } from "./feet.ts";
 import type { Spot, Walkway } from "./floor.ts";
 import { addPhone } from "./gear.ts";
 import type { Gesture } from "./gestures.ts";
-import { type Footing, type Side, SIDES } from "./limbs.ts";
+import { type Footing, SIDES, type Side } from "./limbs.ts";
 import { onBones } from "./person.ts";
 import type { Bones } from "./poses.ts";
 import type { Random } from "./random.ts";
@@ -99,6 +99,12 @@ export class Someone implements Visitor, Walker {
   sway = 0;
   lean = 1;
   leanLeft = 0;
+  /** Whether the last thing they did was to stand and look. */
+  quiet = false;
+  /** What they do more often than others. */
+  fond?: Gesture;
+  /** Moves to the beat of the music. */
+  dances = false;
   last = snapshot();
   now = snapshot();
 

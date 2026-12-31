@@ -20,9 +20,11 @@ Thank you for helping. Bug reports, ideas and pull requests are welcome in the [
 | | |
 |---|---|
 | `src/rig.ts`, `src/body.ts` | the bones, and the shape that hangs on them |
-| `src/looks.ts`, `src/shell.ts`, `src/gear.ts` | clothes, hair and faces, how a garment is cut from the body, and masks, fins and phones |
+| `src/looks.ts`, `src/cloth.ts`, `src/head.ts`, `src/shell.ts`, `src/gear.ts` | clothes, hair and faces, how a garment is cut from the body, and masks, fins and phones |
 | `src/poses.ts`, `src/gestures.ts`, `src/limbs.ts` | what a figure does |
 | `src/person.ts`, `src/crowd.ts` | one figure, and many who share their looks |
+| `src/bystanders.ts`, `src/sitters.ts` | what those in a crowd do while they stand about, sit or lean |
+| `src/uniforms.ts` | the designs of the uniforms, and the colours of the jobs |
 | `src/visitors.ts`, `src/visitor.ts`, `src/behave.ts`, `src/feet.ts`, `src/floor.ts`, `src/figure.ts` | visitors: where they go, who they are, what they do, how they step, the floor, and how they are drawn |
 | `src/diver/` | the scuba diver |
 

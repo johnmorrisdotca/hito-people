@@ -1,9 +1,58 @@
 import { turnBetween } from "./feet.ts";
+import { type Gesture, RAISED } from "./gestures.ts";
 import { hipRoom, SIDES } from "./limbs.ts";
 import { pick, type Random } from "./random.ts";
 import { footing, friendOf, type Party, type Someone, TICK } from "./visitor.ts";
 
 const { sin, atan2, hypot, min, max, abs } = Math;
+
+const RESTS = ["hang", "crossed", "behind", "pockets", "chin", "hips", "hang"] as const;
+const CHILD_RESTS = ["hang", "hang", "behind", "hips"] as const;
+/** How many seconds arms stay up. */
+const HELD: Partial<Record<Gesture, readonly [least: number, more: number]>> = { film: [3.5, 3.5], touch: [2, 2], hair: [1.4, 1], cheer: [2.5, 3.5], clap: [2, 2], chin: [2, 2.5], text: [2.5, 2.5] };
+
+/** Picks the next thing to do for somebody who stands. Arms that were up come down first, and friends don't do the same. */
+function choose(party: Party, one: Someone, friend: Someone | undefined, random: Random) {
+  const rested = !RAISED.has(one.gesture);
+  // after one quiet spell something happens
+  const chance = random() * (one.quiet ? 0.66 : 1);
+  one.quiet = false;
+  const start = (gesture: Gesture, look: Someone["look"] = "eye") => {
+    const [least, more] = HELD[gesture] ?? [2, 3];
+    one.gestureTo(gesture);
+    one.look = look;
+    one.until = least + random() * more;
+  };
+  const others = (gesture: Gesture) => party.members.some((member) => member !== one && member.gesture === gesture);
+  const point = () => {
+    start("point");
+    one.until = party.pointing = 2 + random() * 1.8;
+    party.eye.left = max(party.eye.left, one.until);
+    // the others look where the finger goes
+    for (const member of party.members) if (member !== one) member.until = min(member.until, 0.25 + random() * 0.5);
+  };
+  if (party.pointing > 0 && !HELD[one.gesture]) {
+    one.look = "eye";
+    one.until = party.pointing;
+  } else if (rested && one.fond && random() < 0.4 && !others(one.fond)) {
+    if (one.fond === "point") point();
+    else start(one.fond);
+  } else if (rested && chance < 0.18 && !one.parent) point();
+  else if (rested && chance < 0.28 && !one.child && !others("film")) start("film");
+  else if (rested && chance < 0.34) start("hair");
+  else if (rested && chance < 0.4 && !one.child) start("text", "phone");
+  else if (chance < 0.66 && friend) {
+    start("talk", "friend");
+    if (!RAISED.has(friend.gesture)) {
+      friend.look = "friend";
+      friend.until = max(friend.until, one.until * 0.8);
+    }
+  } else {
+    const free = (one.child ? CHILD_RESTS : RESTS).filter((gesture) => gesture === "hang" || (gesture !== one.gesture && (rested || gesture !== "chin") && !others(gesture)));
+    start(pick(free, random));
+    one.quiet = true;
+  }
+}
 
 /** @internal What somebody does with their hands, eyes and weight for one tick. */
 export function behave(party: Party, one: Someone, speed: number, random: Random, seconds: number) {
@@ -17,33 +66,7 @@ export function behave(party: Party, one: Someone, speed: number, random: Random
       one.until = 1.5 + random() * 3;
       one.look = random() < 0.5 ? "eye" : friend && random() < 0.4 ? "friend" : "ahead";
     }
-  } else if (one.until <= 0) {
-    const chance = random();
-    one.until = 3 + random() * 6;
-    one.look = "eye";
-    if (party.pointing > 0) one.until = party.pointing;
-    else if (chance < 0.2 && !one.parent) {
-      one.gestureTo("point");
-      one.until = party.pointing = 2.4 + random() * 1.8;
-      party.eye.left = max(party.eye.left, one.until);
-      // the others look where the finger goes
-      for (const member of party.members) if (member !== one) member.until = min(member.until, 0.25 + random() * 0.5);
-    } else if (chance < 0.34 && !one.child) {
-      one.gestureTo("film");
-      one.until += 4;
-    } else if (chance < 0.4 && !one.child) {
-      one.gestureTo("text");
-      one.look = "phone";
-    } else if (chance < 0.62 && friend) {
-      one.gestureTo("talk");
-      one.look = "friend";
-      one.until = 2 + random() * 2.5;
-      if (friend.gesture !== "film") {
-        friend.look = "friend";
-        friend.until = max(friend.until, one.until * 0.8);
-      }
-    } else one.gestureTo(pick(one.child ? (["hang", "hang", "behind"] as const) : (["hang", "crossed", "behind", "pockets", "chin", "hang"] as const), random));
-  }
+  } else if (one.until <= 0) choose(party, one, friend, random);
   // Eyes: a quick turn that settles, like a real glance.
   let [yaw, pitch] = [0, 0.04];
   const gaze = (x: number, y: number, z: number) => {
@@ -74,5 +97,9 @@ export function behave(party: Party, one: Someone, speed: number, random: Random
   // The hips ride as high as the legs allow.
   let high = -0.006;
   for (const side of SIDES) high = min(high, hipRoom(side, footing(one, side), one.sway));
+  if (one.dances && !walking) {
+    high -= 0.026 * abs(sin(seconds * 3.3 + one.phase * 0.1));
+    one.sway += (0.016 * sin(seconds * 3.3 + one.phase * 0.1) - one.sway) * 0.2;
+  }
   one.hip += (max(-0.07, high) - one.hip) * min(1, TICK * 16);
 }

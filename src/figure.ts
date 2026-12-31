@@ -2,7 +2,7 @@ import { Quaternion, Vector3 } from "three";
 import { mix, smooth, turnBetween } from "./feet.ts";
 import { type Floor, laps } from "./floor.ts";
 import { type ArmShape, GESTURES, type Gesture, HANG } from "./gestures.ts";
-import { ARMS, layLimb, outward, placeLeg, reach, type Side, SIDES } from "./limbs.ts";
+import { ARMS, layLimb, outward, placeLeg, reach, SIDES, type Side } from "./limbs.ts";
 import { BONES, JOINTS } from "./rig.ts";
 import type { Someone } from "./visitor.ts";
 import type { VisitorOptions } from "./visitors.ts";
@@ -66,7 +66,7 @@ function shapeArm(one: Someone, side: Side, gesture: Gesture, stepping: number, 
   const [upper, lower]: ArmShape = pointing ? HANG : GESTURES[gesture][side];
   first.set(upper[0] * out, upper[1], upper[2]);
   second.set(lower[0] * out, lower[1], lower[2]);
-  if (gesture === "hang" || gesture === "point" || gesture === "text" || gesture === "talk") {
+  if (gesture === "hang" || gesture === "point" || gesture === "text" || gesture === "talk" || gesture === "touch" || gesture === "hair") {
     // each arm goes with the other side's leg
     if (upper === HANG[0]) {
       first.z -= stepping * out * 1.1;
@@ -80,6 +80,11 @@ function shapeArm(one: Someone, side: Side, gesture: Gesture, stepping: number, 
     second.y += 0.35 * sin(time * 3.1 + one.phase) * (0.6 + 0.4 * sin(time * 1.3));
     second.x += 0.25 * sin(time * 2.3 + one.phase);
   }
+  if (gesture === "cheer") {
+    const wave = 0.24 * sin(time * 3.3 + one.phase);
+    first.x += wave;
+    second.addScaledVector(UP, 0.3 * sin(time * 6.6 + one.phase)).x += wave * 1.4;
+  } else if (gesture === "clap") second.x += out * 0.24 * (0.5 + 0.5 * sin(time * 12 + one.phase));
   layLimb(one.bones, ARMS[side], first.normalize(), second.normalize());
 }
 

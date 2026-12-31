@@ -1,11 +1,12 @@
-import { BackSide, Bone, DoubleSide, Group, Matrix4, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Skeleton, SkinnedMesh, Sphere, Vector3 } from "three";
 import type { BufferGeometry, Material, Mesh } from "three";
+import { BackSide, Bone, DoubleSide, Group, Matrix4, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Skeleton, SkinnedMesh, Sphere, Vector3 } from "three";
 import { type Body, loadBody } from "./body.ts";
 import { addPhone, addSnorkelGear, type Shade, swimRing } from "./gear.ts";
 import { dress, type Look, type Outfit } from "./looks.ts";
 import { applyPose, type Bones, isSeated, type Pose } from "./poses.ts";
 import { type Random, seeded } from "./random.ts";
 import { BONES, JOINTS, PARENTS } from "./rig.ts";
+import { Sitter } from "./sitters.ts";
 
 export interface PersonOptions extends Partial<Look> {
   pose?: Pose;
@@ -64,7 +65,7 @@ export function onBones(geometry: BufferGeometry, material: Material, joined?: J
 /** @internal */
 export function materialFor(outfit: Outfit, shade: Shade = plain): Material {
   if (outfit === "silhouette") return new MeshBasicMaterial({ color: "#03060a", side: DoubleSide });
-  if (outfit === "everyday") return shade(new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, shadowSide: BackSide, roughness: 0.82, envMapIntensity: 0.9 }), { key: "hito-person" });
+  if (outfit === "everyday" || outfit === "uniform") return shade(new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, shadowSide: BackSide, roughness: 0.82, envMapIntensity: 0.9 }), { key: "hito-person" });
   return shade(new MeshPhysicalMaterial({ vertexColors: true, side: DoubleSide, shadowSide: BackSide, roughness: 0.55, envMapIntensity: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.4 }), { key: "hito-wet-person" });
 }
 
@@ -76,6 +77,9 @@ export class Person {
   pose: Pose;
   private readonly phase: number;
   private readonly body: SkinnedMesh;
+  /** What they do on top of their pose, so that nobody keeps still. */
+  private readonly sitter?: Sitter;
+  private time = 0;
 
   constructor(shape: Body, options: PersonOptions = {}) {
     const random = options.random ?? seeded(options.seed ?? 1);
@@ -93,12 +97,16 @@ export class Person {
     if (options.gear) addSnorkelGear(bones, random() < 0.5 ? "#f2c230" : "#1fb6d8", shade);
     if (options.ring) mesh.add(swimRing(options.ring, shade));
     if (this.pose === "phone") addPhone(bones, this.height);
+    // chance of its own, so that it changes nothing about who comes next
+    this.sitter = Sitter.for(this.pose, seeded(this.phase * 1e6));
     this.update(0);
   }
 
   /** Moves the figure to where it is at `time`, in seconds. Walkers step on the spot, or keep pace with `walked`, in the units of your scene. */
   update(time: number, walked = time * 1.25) {
     this.body.position.y = applyPose(this.bones, this.pose, { time, phase: this.phase, walked: walked / this.height }) * this.height;
+    this.sitter?.update(this.bones, time, this.phase, Math.max(0, Math.min(1, time - this.time)));
+    this.time = time;
   }
 
   dispose() {
