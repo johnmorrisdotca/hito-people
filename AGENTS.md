@@ -46,8 +46,8 @@ Template: kazoku-ui templates/AGENTS.md. When adopting it, copy it to the repo r
 | Repo | `johnmorrisdotca/hito-people` |
 | Board | not set up yet |
 | Title prefix and `--area` | `hito-people` |
-| Ports | 8525 to 8549: 8525 the demo, 8526 the tests, 8527 the example page, 8528 and up anything else (provisional: to be entered in the family's table) |
-| Checks before a push | `pnpm check`, `pnpm test:demo`, `pnpm test:usage` |
+| Ports | 8525 to 8549: 8525 the view in `tools/`, 8526 the tests, 8527 and up anything else (provisional: to be entered in the family's table) |
+| Checks before a push | `pnpm check`, `pnpm test:demo`, `pnpm test:usage` (`test:usage` needs a browser, so CI runs it beside the page's tests and not in `pnpm check`) |
 | Release | `release.yml` → `reusable-release.yml` (first publish needs John's approval) |
 
 ## This repo

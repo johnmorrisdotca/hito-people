@@ -1,0 +1,27 @@
+{
+  "title": "Hito People",
+  "kana": "人",
+  "job": "moving 3D people for three.js",
+  "home": "getting-started",
+  "name": {
+    "en": "人 (hito) is Japanese for a person.",
+    "ja": "「人」（ひと）は、人間のことです。"
+  },
+  "pitch": {
+    "en": "Moving 3D people for three.js: visitors, crowds, crews, swimmers and scuba divers.",
+    "ja": "three.jsで動く3Dの人たち。来館者、群衆、乗組員、泳ぐ人、スキューバダイバーがいます。"
+  },
+  "credits": {
+    "en": "Body shape: MakeHuman's base mesh, CC0. Everything else was drawn in code for this package.",
+    "ja": "体の形は MakeHuman のベースメッシュ（CC0）です。それ以外は、このパッケージのためにコードで描いたものです。",
+    "href": "https://github.com/johnmorrisdotca/hito-people/blob/main/NOTICE.md"
+  },
+  "entries": {
+    ".": { "en": "People, crowds, visitors and divers", "ja": "人、群衆、来館者、ダイバー" },
+    "./element": { "en": "The web component", "ja": "Webコンポーネント" },
+    "./react": { "en": "A thin React wrapper", "ja": "Reactの薄いラッパー" },
+    "./embed": { "en": "Code to put on a page", "ja": "ページに置くコード" },
+    "./aliens": { "en": "Aliens", "ja": "宇宙人" },
+    "./robots": { "en": "Robots", "ja": "ロボット" }
+  }
+}
