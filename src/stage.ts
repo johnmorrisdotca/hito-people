@@ -162,7 +162,7 @@ export class Stage {
 
   private draw(now: number) {
     this.frame = 0;
-    if (!this.ready()) return;
+    if (!this.seen || !this.ready()) return;
     if (this.playing && this.shown) {
       const step = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
       this.time += step;
