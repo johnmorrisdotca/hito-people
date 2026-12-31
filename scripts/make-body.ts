@@ -89,5 +89,5 @@ for (let point = 0; point < count; point++) {
 const row = (name: string, value: string) => `  ${name}: ${JSON.stringify(value)},\n`;
 writeFileSync(
   new URL("../src/body.data.ts", import.meta.url),
-  `// Made by scripts/make-body.ts from data/mesh.json. Change those, not this. The shape is MakeHuman's base mesh, CC0.\nexport const BODY_DATA = {\n  scale: ${source.scale},\n${row("position", source.position)}${row("skinIndex", skinIndex.toString("base64"))}${row("skinWeight", skinWeight.toString("base64"))}${row("near", source.near)}${row("far", source.far)}} as const;\n`,
+  `// Made by scripts/make-body.ts from data/mesh.json. Change those, not this. The shape is MakeHuman's base mesh, CC0.\nexport const BODY_DATA: { scale: number } & Record<"position" | "skinIndex" | "skinWeight" | "near" | "far", string> = {\n  scale: ${source.scale},\n${row("position", source.position)}${row("skinIndex", skinIndex.toString("base64"))}${row("skinWeight", skinWeight.toString("base64"))}${row("near", source.near)}${row("far", source.far)}};\n`,
 );
