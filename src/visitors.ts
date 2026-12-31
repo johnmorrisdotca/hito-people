@@ -222,7 +222,7 @@ export class Visitors {
     const outfit = options.outfit ?? "everyday";
     this.material = materialFor(outfit, options.shade);
     this.group.name = "people";
-    const looks = min(options.count, options.near ? 6 : 12);
+    const looks = min(options.count, options.near ? 10 : 14);
     for (let i = 0; i < looks; i++) this.shapes.push(dress(shape, { outfit, far: !options.near }, random));
     let left = options.count;
     while (left > 0) {
@@ -245,7 +245,7 @@ export class Visitors {
     const members: Someone[] = [];
     for (let i = 0; i < adults + children; i++) {
       const child = i >= adults;
-      const one = new Someone(pick(this.shapes, random), this.material, child ? 0.98 + random() * 0.32 : 1.56 + random() * 0.3, child, this.unit, random);
+      const one = new Someone(this.shapes[this.everyone.length % this.shapes.length], this.material, child ? 0.98 + random() * 0.32 : 1.56 + random() * 0.3, child, this.unit, random);
       one.mesh.castShadow = shadows;
       one.mesh.receiveShadow = shadows;
       // side by side, children at the outside with a hand to hold
@@ -662,9 +662,9 @@ export class Visitors {
       turnA.copy(bones[`upperarm01.${side}`].quaternion);
       turnB.copy(bones[`lowerarm01.${side}`].quaternion);
       this.shapeArm(one, side, one.gesture, stepping, time);
-      bones[`upperarm01.${side}`].quaternion.slerpQuaternions(turnA, bones[`upperarm01.${side}`].quaternion, change);
-      bones[`lowerarm01.${side}`].quaternion.slerpQuaternions(turnB, bones[`lowerarm01.${side}`].quaternion, change);
-      bones[`shoulder01.${side}`].rotation.set(0, 0, out * -0.03 + 0.006 * breath * out);
+      bones[`upperarm01.${side}`].quaternion.slerp(turnA, 1 - change);
+      bones[`lowerarm01.${side}`].quaternion.slerp(turnB, 1 - change);
+      bones[`shoulder01.${side}`].rotation.set(0, 0, out * -0.1 + 0.006 * breath * out);
     }
     one.phone.visible = (one.gesture === "film" || one.gesture === "text") && change > 0.55;
   }

@@ -1,7 +1,7 @@
 export { type Body, loadBody } from "./body.ts";
 export { createCrowd, Crowd, type CrowdOptions, type Someone } from "./crowd.ts";
 export { addPhone, addSnorkelGear, type Shade, swimRing } from "./gear.ts";
-export { dress, HAIR, type Look, type Outfit, OUTFIT_NAMES, OUTFITS, SKIN } from "./looks.ts";
+export { type Build, BUILDS, dress, HAIR, type Haircut, HAIRCUTS, type Look, type Outfit, OUTFIT_NAMES, OUTFITS, SKIN } from "./looks.ts";
 export { createPerson, Person, type PersonOptions } from "./person.ts";
 export { applyPose, type Bones, type Moment, type Pose, POSE_NAMES, POSES } from "./poses.ts";
 export { type Random, seeded } from "./random.ts";

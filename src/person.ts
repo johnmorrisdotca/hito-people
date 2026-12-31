@@ -1,4 +1,4 @@
-import { Bone, Group, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Skeleton, SkinnedMesh, Sphere, Vector3 } from "three";
+import { BackSide, Bone, DoubleSide, Group, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Skeleton, SkinnedMesh, Sphere, Vector3 } from "three";
 import type { BufferGeometry, Material, Mesh } from "three";
 import { type Body, loadBody } from "./body.ts";
 import { addPhone, addSnorkelGear, type Shade, swimRing } from "./gear.ts";
@@ -56,9 +56,9 @@ export function onBones(geometry: BufferGeometry, material: Material): { mesh: S
 
 /** @internal */
 export function materialFor(outfit: Outfit, shade: Shade = plain): Material {
-  if (outfit === "silhouette") return new MeshBasicMaterial({ color: "#03060a" });
-  if (outfit === "everyday") return shade(new MeshStandardMaterial({ vertexColors: true, roughness: 0.82, envMapIntensity: 0.9 }), { key: "hito-person" });
-  return shade(new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.55, envMapIntensity: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.4 }), { key: "hito-wet-person" });
+  if (outfit === "silhouette") return new MeshBasicMaterial({ color: "#03060a", side: DoubleSide });
+  if (outfit === "everyday") return shade(new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, shadowSide: BackSide, roughness: 0.82, envMapIntensity: 0.9 }), { key: "hito-person" });
+  return shade(new MeshPhysicalMaterial({ vertexColors: true, side: DoubleSide, shadowSide: BackSide, roughness: 0.55, envMapIntensity: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.4 }), { key: "hito-wet-person" });
 }
 
 /** One figure. Put `root` in your scene, and call `update` with the time for every picture. */
@@ -77,7 +77,7 @@ export class Person {
     this.height = options.height ?? 1.7;
     this.phase = random() * Math.PI * 2;
     const outfit = options.outfit ?? (WATER_POSES.includes(this.pose) ? "shorts" : "everyday");
-    const { mesh, bones } = onBones(dress(shape, { ...options, outfit }, random), materialFor(outfit, shade));
+    const { mesh, bones } = onBones(dress(shape, { seated: this.pose === "sit" || this.pose === "recline", ...options, outfit }, random), materialFor(outfit, shade));
     this.bones = bones;
     this.body = mesh;
     mesh.scale.setScalar(this.height);

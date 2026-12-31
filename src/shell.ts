@@ -1,0 +1,317 @@
+import { BufferAttribute, BufferGeometry, Color } from "three";
+import type { Body } from "./body.ts";
+
+const { min, max, abs, sin, cos, PI } = Math;
+
+/** The bare figure while it is being dressed: its points, and the way outwards at each. */
+export interface Bare {
+  count: number;
+  index: ArrayLike<number>;
+  position: Float32Array;
+  normal: Float32Array;
+  skinIndex: Uint16Array;
+  /** From 0 to 1. */
+  skinWeight: Float32Array;
+}
+
+/** Takes the light or the detailed shape out of the body, with its points numbered again. */
+export function bareFigure(body: Body, far: boolean): Bare {
+  const renumbered = new Map<number, number>();
+  const index = Array.from(far ? body.far : body.near, (point) => {
+    const known = renumbered.get(point);
+    if (known !== undefined) return known;
+    renumbered.set(point, renumbered.size);
+    return renumbered.size - 1;
+  });
+  const count = renumbered.size;
+  const bare: Bare = { count, index, position: new Float32Array(count * 3), normal: new Float32Array(count * 3), skinIndex: new Uint16Array(count * 4), skinWeight: new Float32Array(count * 4) };
+  for (const [from, to] of renumbered) {
+    bare.position.set(body.position.subarray(from * 3, from * 3 + 3), to * 3);
+    bare.skinIndex.set(body.skinIndex.subarray(from * 4, from * 4 + 4), to * 4);
+    for (let slot = 0; slot < 4; slot++) bare.skinWeight[to * 4 + slot] = body.skinWeight[from * 4 + slot] / 255;
+  }
+  findNormals(bare);
+  return bare;
+}
+
+export function findNormals(bare: Bare) {
+  const geometry = new BufferGeometry();
+  geometry.setIndex(bare.index as number[]);
+  geometry.setAttribute("position", new BufferAttribute(bare.position, 3));
+  geometry.computeVertexNormals();
+  bare.normal = geometry.getAttribute("normal").array as Float32Array;
+}
+
+/** Evens out a surface. Points on its edge only follow the edge, so that a hem stays a hem. */
+function smooth(position: Float32Array | number[], index: ArrayLike<number>, times: number, edge: ReadonlySet<number>) {
+  const count = position.length / 3;
+  const near: Set<number>[] = Array.from({ length: count }, () => new Set());
+  for (let i = 0; i < index.length; i += 3) {
+    for (let k = 0; k < 3; k++) {
+      const [a, b] = [index[i + k], index[i + ((k + 1) % 3)]];
+      if (!edge.has(a) || edge.has(b)) near[a].add(b);
+      if (!edge.has(b) || edge.has(a)) near[b].add(a);
+    }
+  }
+  const next = new Float32Array(position.length);
+  // In and out in turn, or everything would shrink, and most where the points are far apart.
+  for (let time = 0; time < times * 2; time++) {
+    const share = time % 2 ? -0.52 : 0.5;
+    for (let point = 0; point < count; point++) {
+      const pull = near[point].size ? share : 0;
+      for (let axis = 0; axis < 3; axis++) {
+        let sum = 0;
+        for (const other of near[point]) sum += position[other * 3 + axis];
+        next[point * 3 + axis] = position[point * 3 + axis] * (1 - pull) + (pull ? (sum / near[point].size) * pull : 0);
+      }
+    }
+    for (let i = 0; i < next.length; i++) position[i] = next[i];
+  }
+}
+
+type Weights = readonly (readonly [bone: number, weight: number])[];
+
+/** A place on a piece of clothing. `move` may shift it, and `out` says how far it stands off the body. */
+export interface Stitch {
+  x: number;
+  y: number;
+  z: number;
+  /** How far inside the edge of the piece, by the piece's own measure. */
+  inside: number;
+}
+
+export interface Piece {
+  /** Above 0 where the piece is. The edge runs exactly where it is 0, also through the middle of a triangle. */
+  covers: (point: number) => number;
+  out: (at: Stitch) => number;
+  /** How close it may come to the body once it is smoothed. */
+  least?: number;
+  smooth?: number;
+  /** Shapes the piece before it is smoothed. */
+  hang?: (at: Stitch) => void;
+  paint: (at: Stitch, into: Color) => void;
+  /** Turns the edge in towards the body, so that cloth looks thick. */
+  rim?: boolean;
+}
+
+/** Collects the pieces of one figure into one shape. */
+export class Wardrobe {
+  private readonly position: number[] = [];
+  private readonly colour: number[] = [];
+  private readonly skinIndex: number[] = [];
+  private readonly skinWeight: number[] = [];
+  private readonly index: number[] = [];
+  private readonly paint = new Color();
+
+  /** Adds a point and gives its number. */
+  point(x: number, y: number, z: number, colour: Color, weights: Weights): number {
+    this.position.push(x, y, z);
+    this.colour.push(colour.r, colour.g, colour.b);
+    const best = weights.length > 4 ? [...weights].sort((a, b) => b[1] - a[1]).slice(0, 4) : weights;
+    const total = best.reduce((sum, [, weight]) => sum + weight, 0) || 1;
+    for (let slot = 0; slot < 4; slot++) {
+      this.skinIndex.push(best[slot]?.[0] ?? 0);
+      this.skinWeight.push((best[slot]?.[1] ?? 0) / total);
+    }
+    return this.position.length / 3 - 1;
+  }
+
+  triangle(a: number, b: number, c: number) {
+    this.index.push(a, b, c);
+  }
+
+  /** The bare figure, without the triangles that are `hidden` under clothes. */
+  skin(bare: Bare, hidden: (point: number) => boolean, paint: (point: number, into: Color) => void) {
+    const numbers = new Map<number, number>();
+    const put = (point: number) => {
+      const known = numbers.get(point);
+      if (known !== undefined) return known;
+      paint(point, this.paint);
+      const number = this.point(bare.position[point * 3], bare.position[point * 3 + 1], bare.position[point * 3 + 2], this.paint, weightsOf(bare, point));
+      numbers.set(point, number);
+      return number;
+    };
+    for (let i = 0; i < bare.index.length; i += 3) {
+      const [a, b, c] = [bare.index[i], bare.index[i + 1], bare.index[i + 2]];
+      if (!(hidden(a) && hidden(b) && hidden(c))) this.triangle(put(a), put(b), put(c));
+    }
+  }
+
+  /** Cuts a piece out of the body's surface and lets it stand off. */
+  wear(bare: Bare, piece: Piece) {
+    const inside = Float32Array.from({ length: bare.count }, (_, point) => piece.covers(point));
+    const rest: number[] = [];
+    const outwards: number[] = [];
+    const depth: number[] = [];
+    const weights: Weights[] = [];
+    const index: number[] = [];
+    const numbers = new Map<string, number>();
+    const add = (a: number, b: number, part: number) => {
+      for (let axis = 0; axis < 3; axis++) {
+        rest.push(bare.position[a * 3 + axis] * (1 - part) + bare.position[b * 3 + axis] * part);
+        outwards.push(bare.normal[a * 3 + axis] * (1 - part) + bare.normal[b * 3 + axis] * part);
+      }
+      depth.push(a === b ? inside[a] : 0);
+      weights.push(a === b ? weightsOf(bare, a) : blend(weightsOf(bare, a), weightsOf(bare, b), part));
+      return depth.length - 1;
+    };
+    const corner = (point: number) => {
+      const key = `${point}`;
+      const number = numbers.get(key) ?? add(point, point, 0);
+      numbers.set(key, number);
+      return number;
+    };
+    const crossing = (a: number, b: number) => {
+      const [from, to] = a < b ? [a, b] : [b, a];
+      const key = `${from},${to}`;
+      const number = numbers.get(key) ?? add(from, to, inside[from] / (inside[from] - inside[to]));
+      numbers.set(key, number);
+      return number;
+    };
+    for (let i = 0; i < bare.index.length; i += 3) {
+      const shape: number[] = [];
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [bare.index[i + k], bare.index[i + ((k + 1) % 3)]];
+        if (inside[a] > 0) shape.push(corner(a));
+        if (inside[a] > 0 !== inside[b] > 0) shape.push(crossing(a, b));
+      }
+      for (let k = 2; k < shape.length; k++) index.push(shape[0], shape[k - 1], shape[k]);
+    }
+    if (!index.length) return;
+
+    // The edge of the piece: every line that belongs to one triangle only.
+    const lines = new Map<string, [number, number]>();
+    for (let i = 0; i < index.length; i += 3) {
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [index[i + k], index[i + ((k + 1) % 3)]];
+        if (!lines.delete(`${b},${a}`)) lines.set(`${a},${b}`, [a, b]);
+      }
+    }
+    const edge = new Set([...lines.values()].flat());
+
+    const count = depth.length;
+    const position = new Float32Array(rest);
+    const at: Stitch = { x: 0, y: 0, z: 0, inside: 0 };
+    for (let point = 0; point < count; point++) {
+      Object.assign(at, { x: rest[point * 3], y: rest[point * 3 + 1], z: rest[point * 3 + 2], inside: depth[point] });
+      const out = piece.out(at);
+      piece.hang?.(at);
+      position[point * 3] = at.x + outwards[point * 3] * out;
+      position[point * 3 + 1] = at.y + outwards[point * 3 + 1] * out;
+      position[point * 3 + 2] = at.z + outwards[point * 3 + 2] * out;
+    }
+    if (piece.smooth) smooth(position, index, piece.smooth, edge);
+    const least = piece.least ?? 0;
+    const place = (point: number, colour: Color) => this.point(position[point * 3], position[point * 3 + 1], position[point * 3 + 2], colour, weights[point]);
+    const first = this.position.length / 3;
+    for (let point = 0; point < count; point++) {
+      const stands = [0, 1, 2].reduce((sum, axis) => sum + (position[point * 3 + axis] - rest[point * 3 + axis]) * outwards[point * 3 + axis], 0);
+      if (stands < least) for (let axis = 0; axis < 3; axis++) position[point * 3 + axis] += outwards[point * 3 + axis] * (least - stands);
+      position[point * 3 + 1] = max(0, position[point * 3 + 1]);
+      Object.assign(at, { x: rest[point * 3], y: rest[point * 3 + 1], z: rest[point * 3 + 2], inside: depth[point] });
+      piece.paint(at, this.paint);
+      place(point, this.paint);
+    }
+    for (const number of index) this.index.push(first + number);
+    if (!piece.rim) return;
+    const outer = new Map<number, [number, number]>();
+    const turnIn = (point: number) => {
+      const known = outer.get(point);
+      if (known) return known;
+      Object.assign(at, { x: rest[point * 3], y: rest[point * 3 + 1], z: rest[point * 3 + 2], inside: 0 });
+      piece.paint(at, this.paint);
+      this.paint.multiplyScalar(0.7);
+      const made: [number, number] = [place(point, this.paint), this.point(rest[point * 3], max(0, rest[point * 3 + 1]), rest[point * 3 + 2], this.paint.multiplyScalar(0.6), weights[point])];
+      outer.set(point, made);
+      return made;
+    };
+    for (const [a, b] of lines.values()) {
+      const [[outA, inA], [outB, inB]] = [turnIn(a), turnIn(b)];
+      this.triangle(outB, outA, inA);
+      this.triangle(outB, inA, inB);
+    }
+  }
+
+  /** A sheet of `rows` by `columns` points; `round` joins its two sides. */
+  sheet(rows: number, columns: number, round: boolean, at: (row: number, column: number, colour: Color) => { x: number; y: number; z: number; weights: Weights }) {
+    const first = this.position.length / 3;
+    for (let row = 0; row < rows; row++) {
+      for (let column = 0; column < columns; column++) {
+        const { x, y, z, weights } = at(row, column, this.paint);
+        this.point(x, y, z, this.paint, weights);
+      }
+    }
+    for (let row = 0; row + 1 < rows; row++) {
+      for (let column = 0; column + (round ? 0 : 1) < columns; column++) {
+        const [a, b] = [first + row * columns + column, first + row * columns + ((column + 1) % columns)];
+        this.triangle(a, b + columns, b);
+        this.triangle(a, a + columns, b + columns);
+      }
+    }
+  }
+
+  /** A ball of rings whose pole points along +z, so that rings can be painted as an eye. */
+  ball(x: number, y: number, z: number, r: number, rings: readonly { angle: number; colour: Color }[], weights: Weights) {
+    const round = 14;
+    this.sheet(rings.length, round, true, (row, column, colour) => {
+      const { angle, colour: own } = rings[row];
+      const turn = (column / round) * 2 * PI;
+      colour.copy(own);
+      return { x: x + r * sin(angle) * cos(turn), y: y + r * sin(angle) * sin(turn), z: z + r * cos(angle), weights };
+    });
+  }
+
+  finish(): BufferGeometry {
+    const geometry = new BufferGeometry();
+    geometry.setIndex(this.index);
+    geometry.setAttribute("position", new BufferAttribute(new Float32Array(this.position), 3));
+    geometry.setAttribute("color", new BufferAttribute(new Float32Array(this.colour), 3));
+    geometry.setAttribute("skinIndex", new BufferAttribute(new Uint16Array(this.skinIndex), 4));
+    geometry.setAttribute("skinWeight", new BufferAttribute(new Float32Array(this.skinWeight), 4));
+    geometry.computeVertexNormals();
+    return geometry;
+  }
+}
+
+function weightsOf(bare: Bare, point: number): Weights {
+  const weights: [number, number][] = [];
+  for (let slot = 0; slot < 4; slot++) if (bare.skinWeight[point * 4 + slot] > 0) weights.push([bare.skinIndex[point * 4 + slot], bare.skinWeight[point * 4 + slot]]);
+  return weights;
+}
+
+function blend(a: Weights, b: Weights, part: number): Weights {
+  const sum = new Map<number, number>();
+  for (const [bone, weight] of a) sum.set(bone, weight * (1 - part));
+  for (const [bone, weight] of b) sum.set(bone, (sum.get(bone) ?? 0) + weight * part);
+  return [...sum];
+}
+
+/** How far the figure reaches at each height, for things that go round it, such as a skirt or long hair. */
+export function girth(bare: Bare, counts: (point: number) => boolean): (y: number) => { wide: number; front: number; back: number } {
+  const step = 0.02;
+  const rows = Array.from({ length: 52 }, () => ({ wide: 0, front: -1, back: 1 }));
+  for (let point = 0; point < bare.count; point++) {
+    if (!counts(point)) continue;
+    const [x, y, z] = bare.position.subarray(point * 3, point * 3 + 3);
+    const at = max(0, min(50, y / step));
+    for (const row of [rows[Math.floor(at)], rows[Math.floor(at) + 1]]) {
+      row.wide = max(row.wide, abs(x));
+      row.front = max(row.front, z);
+      row.back = min(row.back, z);
+    }
+  }
+  return (y) => {
+    const at = max(0, min(50, y / step));
+    const [low, high] = [rows[Math.floor(at)], rows[Math.floor(at) + 1]];
+    const part = at - Math.floor(at);
+    const mix = (key: "wide" | "front" | "back") => low[key] * (1 - part) + high[key] * part;
+    return { wide: mix("wide"), front: mix("front"), back: mix("back") };
+  };
+}
+
+/** A place on a rounded box round the figure; `turn` 0 is the front and grows towards the figure's left. */
+export function around({ wide, front, back }: { wide: number; front: number; back: number }, turn: number, off: number, square = 2.4): [x: number, z: number] {
+  const [across, along] = [sin(turn), cos(turn)];
+  const r = (abs(across) ** square + abs(along) ** square) ** (-1 / square);
+  return [across * r * (wide + off), (front + back) / 2 + along * r * ((front - back) / 2 + off)];
+}

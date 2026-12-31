@@ -3,7 +3,7 @@ import type { Side } from "./limbs.ts";
 /** Directions of the upper arm and the forearm, written for the left arm: +x is outwards, +y up, +z ahead. The right arm mirrors them. */
 export type ArmShape = readonly [upper: readonly [number, number, number], lower: readonly [number, number, number]];
 
-export const HANG: ArmShape = [[0.2, -1, -0.03], [0.05, -1, 0.2]];
+export const HANG: ArmShape = [[0.3, -1, -0.05], [0.09, -1, 0.2]];
 
 /** What the arms do while somebody stands and looks. `phone` says who needs a phone in the hand. */
 export const GESTURES = {

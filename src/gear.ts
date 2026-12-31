@@ -29,8 +29,8 @@ export function addSnorkelGear(bones: Bones, colour: string, shade: Shade) {
     foot.add(fin);
   }
   const mask = shaded(new Mesh(new TorusGeometry(0.037, 0.009, 8, 24).scale(1.15, 0.72, 1.2), black));
-  mask.position.set(0, 0.044, 0.064);
-  const bend = [[0, -0.017, 0.073], [0.035, -0.019, 0.058], [0.052, 0.011, 0.028], [0.052, 0.101, -0.022], [0.05, 0.181, -0.062]].map(([x, y, z]) => new Vector3(x, y, z));
+  mask.position.set(0, 0.034, 0.077);
+  const bend = [[0, -0.012, 0.086], [0.035, -0.014, 0.066], [0.052, 0.011, 0.028], [0.052, 0.101, -0.022], [0.05, 0.181, -0.062]].map(([x, y, z]) => new Vector3(x, y, z));
   bones.head.add(mask, shaded(new Mesh(new TubeGeometry(new CatmullRomCurve3(bend), 20, 0.0075, 8), rubber)));
 }
 

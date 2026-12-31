@@ -1,5 +1,6 @@
-import type { Bone } from "three";
-import { type Footing, hipRoom, placeLeg } from "./limbs.ts";
+import { type Bone, Vector3 } from "three";
+import { HANG } from "./gestures.ts";
+import { ARMS, type Footing, hipRoom, layLimb, placeLeg } from "./limbs.ts";
 import { type BoneName, BONES, JOINTS } from "./rig.ts";
 
 /** Everything a figure can do. English and Japanese names are in `POSE_NAMES`. */
@@ -129,10 +130,13 @@ function sit(turn: Turn, now: number, phase: number, back: boolean): number {
   return -0.475; // the seat of the trousers comes down to where the feet were
 }
 
-function stand(turn: Turn, now: number, sway: number) {
+const [first, second] = [new Vector3(), new Vector3()];
+
+function stand(bones: Bones, turn: Turn, now: number, sway: number) {
   for (const { side, turn: out } of SIDES) {
-    turn(`upperarm01${side}`, 0.03, 0, out * -0.68);
-    turn(`lowerarm01${side}`, -0.22);
+    turn(`shoulder01${side}`, 0, 0, out * -0.1);
+    const [upper, lower] = HANG;
+    layLimb(bones, ARMS[out > 0 ? "L" : "R"], first.set(upper[0] * out, upper[1], upper[2] + sway * 0.6).normalize(), second.set(lower[0] * out, lower[1], lower[2] + sway).normalize());
     turn(`upperleg01${side}`, 0, 0, out * -0.045);
     turn(`lowerleg01${side}`, 0.02);
   }
@@ -166,7 +170,7 @@ export function applyPose(bones: Bones, pose: Pose, { time, phase, walked = 0 }:
   else if (pose === "walk") return walk(bones, turn, now, walked);
   else if (pose === "sit" || pose === "recline") return sit(turn, now, phase, pose === "recline");
   else {
-    stand(turn, now, 0.022 * sin(now * 0.45));
+    stand(bones, turn, now, 0.022 * sin(now * 0.45));
     if (pose === "watch") turn("head", -0.18 + 0.05 * sin(now * 0.23), 0.32 * sin(now * 0.17));
     if (pose === "cheer") return cheer(turn, time, phase);
     if (pose === "point") {

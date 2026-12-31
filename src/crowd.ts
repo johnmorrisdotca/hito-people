@@ -1,7 +1,8 @@
-import { Group } from "three";
+import { Group, Quaternion, Vector3 } from "three";
 import type { Bone, BufferGeometry, Material, Mesh, SkinnedMesh } from "three";
 import { type Body, loadBody } from "./body.ts";
 import { addPhone, type Shade } from "./gear.ts";
+import { ARMS, layLimb, outward, SIDES } from "./limbs.ts";
 import { dress, type Outfit } from "./looks.ts";
 import { materialFor, onBones } from "./person.ts";
 import { applyPose, type Bones, type Pose } from "./poses.ts";
@@ -44,13 +45,21 @@ interface Member extends Someone {
   gone: number;
   way: number;
   size: number;
+  /** How frightened, from 0 to 1, how much more is to come, and which way they back off. */
+  fear: number;
+  fright: number;
+  awayX: number;
+  awayZ: number;
 }
+
+const [up, over] = [new Vector3(), new Vector3()];
+const [before, below] = [new Quaternion(), new Quaternion()];
 
 /** Many people who share a few looks and one material, so that a hundred cost little more than their bones. */
 export class Crowd {
   readonly group = new Group();
   private readonly members: Member[] = [];
-  private readonly looks: Record<"near" | "far", BufferGeometry[]> = { near: [], far: [] };
+  private readonly looks: Record<"near" | "far" | "nearSeat" | "farSeat", BufferGeometry[]> = { near: [], far: [], nearSeat: [], farSeat: [] };
   private readonly most: { near: number; far: number };
   private readonly random: Random;
   private readonly outfit: Outfit;
@@ -70,17 +79,17 @@ export class Crowd {
     return this.members.length;
   }
 
-  private look(kind: "near" | "far"): BufferGeometry {
-    const looks = this.looks[kind];
-    if (looks.length >= this.most[kind]) return looks[Math.floor(this.random() * looks.length)];
-    const made = dress(this.shape, { outfit: this.outfit, far: kind === "far" }, this.random);
+  private look(kind: "near" | "far", seated: boolean): BufferGeometry {
+    const looks = this.looks[seated ? (`${kind}Seat` as const) : kind];
+    if (looks.length >= this.most[kind]) return looks[this.members.length % looks.length];
+    const made = dress(this.shape, { outfit: this.outfit, far: kind === "far", seated }, this.random);
     looks.push(made);
     return made;
   }
 
   add(someone: Someone) {
     const size = someone.height ?? 1.56 + this.random() * 0.3;
-    const { mesh, bones } = onBones(this.look(someone.near ? "near" : "far"), this.material);
+    const { mesh, bones } = onBones(this.look(someone.near ? "near" : "far", someone.pose === "sit" || someone.pose === "recline"), this.material);
     mesh.scale.setScalar(size);
     if (someone.pose === "phone") addPhone(bones, size);
     const root = new Group();
@@ -94,7 +103,7 @@ export class Crowd {
       way = Math.hypot(dx, dz);
       root.rotation.y = Math.atan2(dx, dz);
     }
-    const member: Member = { ...someone, root, body: mesh, bones, phase: this.random() * Math.PI * 2, gone: this.random() * way, way, size };
+    const member: Member = { ...someone, root, body: mesh, bones, phase: this.random() * Math.PI * 2, gone: this.random() * way, way, size, fear: 0, fright: 0, awayX: 0, awayZ: 0 };
     this.members.push(member);
     this.group.add(root);
     this.place(member, 0);
@@ -107,15 +116,57 @@ export class Crowd {
       member.root.position.z = member.z + (member.to[1] - member.z) * part;
     }
     member.body.position.y = applyPose(member.bones, member.pose, { time, phase: member.phase, walked: member.gone / member.size }) * member.size;
+    if (member.fear > 0) this.flinch(member, time);
     if (!member.hand) return;
     member.root.updateWorldMatrix(true, true);
     member.hand(member.bones[member.pose === "wrist" ? "wrist.L" : "wrist.R"]);
   }
 
+  /** Something frightening is here, in the crowd's own space, now: whoever stands within `reach` metres steps back from it with both arms up, and walkers hurry. Call it for as long as it lasts; it passes in about a second. */
+  scare(at: { x: number; y: number; z: number }, reach: number) {
+    for (const member of this.members) {
+      if (member.pose === "sit" || member.pose === "recline") continue;
+      const [x, z] = [member.root.position.x - at.x, member.root.position.z - at.z];
+      // from the head up it is as near as it looks
+      const above = Math.max(0, at.y - member.root.position.y - member.size);
+      const far = Math.hypot(x, z, above);
+      if (far > reach) continue;
+      member.fright = Math.max(member.fright, Math.min(1, (1 - far / reach) * 1.7));
+      if (member.fear > 0.05) continue;
+      const long = Math.hypot(x, z) || 1;
+      member.awayX = x / long;
+      member.awayZ = z / long;
+    }
+  }
+
+  private flinch(member: Member, time: number) {
+    const { bones, fear, size, root, phase } = member;
+    if (member.way > 0) return;
+    const back = fear * 1.7;
+    root.position.x = member.x + member.awayX * back;
+    root.position.z = member.z + member.awayZ * back;
+    if (fear < 0.004) return;
+    // the feet step while they go, and the arms fly up
+    if (fear > 0.03 && fear < 0.97) member.body.position.y = applyPose(bones, "walk", { time, phase, walked: -back / size }) * size;
+    bones.spine05.rotation.x -= 0.22 * fear;
+    for (const side of SIDES) {
+      const out = outward(side);
+      up.set(0.55 * out, 0.62 + 0.1 * Math.sin(time * 9 + phase), 0.55).normalize();
+      over.set(0.12 * out, 1, 0.1).normalize();
+      before.copy(bones[`upperarm01.${side}`].quaternion);
+      below.copy(bones[`lowerarm01.${side}`].quaternion);
+      layLimb(bones, ARMS[side], up, over);
+      bones[`upperarm01.${side}`].quaternion.slerp(before, 1 - fear);
+      bones[`lowerarm01.${side}`].quaternion.slerp(below, 1 - fear);
+    }
+  }
+
   /** Moves everybody. `time` is in seconds since the start, `step` in seconds since the last call. */
   update(time: number, step: number) {
     for (const member of this.members) {
-      if (member.way > 0) member.gone = (member.gone + step * (member.pace ?? 1.25)) % member.way;
+      member.fear += (member.fright - member.fear) * Math.min(1, step * (member.fright > member.fear ? 5 : 1.6));
+      member.fright = Math.max(0, member.fright - step * 2);
+      if (member.way > 0) member.gone = (member.gone + step * (member.pace ?? 1.25) * (1 + 1.2 * member.fear)) % member.way;
       this.place(member, time);
     }
   }
@@ -131,8 +182,7 @@ export class Crowd {
     });
     this.members.length = 0;
     this.group.clear();
-    this.looks.near.length = 0;
-    this.looks.far.length = 0;
+    for (const looks of Object.values(this.looks)) looks.length = 0;
   }
 }
 

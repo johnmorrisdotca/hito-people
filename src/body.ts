@@ -1,3 +1,5 @@
+import { relaxHands } from "./hands.ts";
+
 /** The figure's shape and how it hangs on its bones, one unit tall, standing with its feet at 0 and facing +z. */
 export interface Body {
   readonly position: Float32Array;
@@ -15,13 +17,17 @@ let loading: Promise<Body> | undefined;
 /** Loads the figure, once. It is a module of this package, so there is no file to host and no address to set. */
 export function loadBody(): Promise<Body> {
   loading ??= import("./body.data.ts").then(
-    ({ BODY_DATA }) => ({
-      position: Float32Array.from(new Int16Array(bytes(BODY_DATA.position).buffer), (value) => value / BODY_DATA.scale),
+    ({ BODY_DATA }) => {
+      const position = Float32Array.from(new Int16Array(bytes(BODY_DATA.position).buffer), (value) => value / BODY_DATA.scale);
+      relaxHands(position);
+      return {
+      position,
       skinIndex: bytes(BODY_DATA.skinIndex),
       skinWeight: bytes(BODY_DATA.skinWeight),
       near: new Uint16Array(bytes(BODY_DATA.near).buffer),
       far: new Uint16Array(bytes(BODY_DATA.far).buffer),
-    }),
+      };
+    },
     (problem: unknown) => {
       loading = undefined; // a lost connection can be tried again
       throw problem;
