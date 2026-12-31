@@ -18,3 +18,9 @@ const LEFT: readonly Place[] = [[0.03, 0.822, 0.012], [0.099, 0.804, 0.009], [0.
 
 /** Where each bone turns, in the same order as `BONES`, for a figure one unit tall. */
 export const JOINTS: readonly Place[] = [...MIDDLE, ...LEFT, ...LEFT.map(([x, y, z]): Place => [-x, y, z])];
+
+/** @internal Bones of the face, which only figures close by have. They follow the head; `eye.L` stands for the place of both eyes. */
+export const FACE_BONES = ["eye.L", "eye.R", "lids", "smile", "jaw"] as const;
+export type FaceBoneName = (typeof FACE_BONES)[number];
+/** @internal Where the jaw turns: in front of the ear. */
+export const JAW: Place = [0, 0.912, 0.022];

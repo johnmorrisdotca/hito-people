@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from "three";
 import { mix, smooth, turnBetween } from "./feet.ts";
+import { moveFace } from "./face-moves.ts";
 import { type Floor, laps } from "./floor.ts";
 import { type ArmShape, GESTURES, type Gesture, HANG } from "./gestures.ts";
 import { ARMS, layLimb, outward, placeLeg, reach, SIDES, type Side } from "./limbs.ts";
@@ -45,6 +46,10 @@ export function placeBones(one: Someone, part: number, time: number, floor: Floo
   bones.spine01.rotation.set(-0.008 * breath + min(0, pitch) * 0.12, yaw * 0.16, sway * 0.8);
   bones.neck01.rotation.set(pitch * 0.35, yaw * 0.3, 0);
   bones.head.rotation.set(pitch * 0.5, yaw * 0.42, 0.05 * sin(time * 0.31 + one.phase));
+
+  const cheerful = one.look === "friend" || one.gesture === "point" || one.dances ? 0.85 : 0.3 + 0.3 * sin(time * 0.21 + one.phase * 5);
+  one.smiles += (cheerful - one.smiles) * 0.04;
+  moveFace(bones, { time, phase: one.phase, yaw: one.wantYaw - yaw, pitch: one.wantPitch - pitch, talks: one.gesture === "talk" ? 1 : 0, smiles: one.smiles });
 
   const change = smooth(min(1, at("gesture")));
   for (const side of SIDES) {

@@ -1,5 +1,6 @@
 import { Color } from "three";
-import { addShoes, bone, downArm, LOWER, type Model, neck, skirt, step, top, trousers, UPPER } from "./cloth.ts";
+import { addShoes, type Model, neck, skirt, top, trousers } from "./cloth.ts";
+import { bone, downArm, LOWER, step, UPPER } from "./measure.ts";
 import { pick, type Random } from "./random.ts";
 import { around, girth, type Stitch, type Trim, type Wardrobe } from "./shell.ts";
 
@@ -159,7 +160,7 @@ function cap(wardrobe: Wardrobe, model: Model, colours: NonNullable<Design["cap"
 }
 
 /** @internal Dresses somebody in a uniform. */
-export function uniform(wardrobe: Wardrobe, model: Model, look: { uniform?: Uniform; job?: Job }, skin: (point: number, into: Color) => void, random: Random) {
+export function uniform(wardrobe: Wardrobe, model: Model, look: { uniform?: Uniform; job?: Job }, skin: (point: number, into: Color) => number, random: Random) {
   const { bare, arm, down } = model;
   const design = DESIGNS[look.uniform ?? pick(UNIFORMS, random)];
   const job = new Color(JOB_COLOURS[look.job ?? pick(JOBS, random)]);

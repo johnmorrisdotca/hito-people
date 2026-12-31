@@ -52,7 +52,6 @@ test("people step back from something frightening with their arms up, and come b
     return high;
   };
   crowd.update(0, 0.02);
-  const low = arm();
   let time = 0;
   const run = (seconds: number, scared: boolean) => {
     for (const end = time + seconds; time < end; time += 1 / 60) {
@@ -62,7 +61,8 @@ test("people step back from something frightening with their arms up, and come b
   };
   run(1, true);
   expect(places(crowd)[0][2]).toBeLessThan(-0.2);
-  expect(arm()).toBeGreaterThan(low + 0.5);
+  // above the shoulder
+  expect(arm()).toBeGreaterThan(1.7 * 0.804);
   expect(places(crowd)[1]).toEqual([0.8, 0.45, 0]);
   expect(Math.abs(places(crowd)[2][2])).toBeLessThan(0.6);
   run(6, false);
@@ -73,7 +73,7 @@ test("people step back from something frightening with their arms up, and come b
     run(1, false);
     least = Math.min(least, arm());
   }
-  expect(least).toBeLessThan(low + 0.05);
+  expect(least).toBeLessThan(1.7 * 0.62);
   crowd.dispose();
   expect(crowd.size).toBe(0);
 });

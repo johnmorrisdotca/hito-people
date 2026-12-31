@@ -7,6 +7,7 @@ import { addPhone, type Shade } from "./gear.ts";
 import type { Gesture } from "./gestures.ts";
 import { ARMS, layLimb, outward, SIDES } from "./limbs.ts";
 import { dress, type Look, type Outfit } from "./looks.ts";
+import { moveFace } from "./face-moves.ts";
 import { materialFor, onBones } from "./person.ts";
 import { applyPose, type Bones, isSeated, type Pose } from "./poses.ts";
 import { type Random, seeded } from "./random.ts";
@@ -25,7 +26,7 @@ export interface Someone {
    * shifts their weight and takes a few steps, and `point`, `phone`, `touch` and `cheer` only say what they do most often. Only `palm` and `wrist` hold still.
    */
   pose: Pose;
-  /** In metres. Left out, chance gives 1.56 to 1.86. */
+  /** In metres. Left out, chance gives 1.56 to 1.86. Below 1.36 it is a child. */
   height?: number;
   /** For walkers: where they are going. They stroll there and start again. */
   to?: readonly [x: number, z: number];
@@ -50,6 +51,8 @@ export interface CrowdOptions {
   looks?: { near?: number; far?: number };
 }
 
+/** Whoever is smaller, in metres, is a child. */
+const CHILD = 1.36;
 /** What those who stand like to do. */
 const FOND: Partial<Record<Pose, Gesture | "none">> = { stand: "none", watch: "none", point: "point", phone: "film", touch: "touch", cheer: "cheer" };
 
@@ -78,7 +81,7 @@ const [before, below] = [new Quaternion(), new Quaternion()];
 export class Crowd {
   readonly group = new Group();
   private readonly members: Member[] = [];
-  private readonly looks: Record<"near" | "far" | "nearSeat" | "farSeat", BufferGeometry[]> = { near: [], far: [], nearSeat: [], farSeat: [] };
+  private readonly looks = new Map<string, BufferGeometry[]>();
   /** Looks that were asked for, by what they are. */
   private readonly own = new Map<string, BufferGeometry[]>();
   private readonly most: { near: number; far: number };
@@ -102,18 +105,21 @@ export class Crowd {
     return this.members.length;
   }
 
-  private look(kind: "near" | "far", seated: boolean, wish?: Partial<Look>): BufferGeometry {
+  private look(kind: "near" | "far", seated: boolean, size: number, wish?: Partial<Look>): BufferGeometry {
+    const age = size < CHILD ? "child" : undefined;
     if (wish) {
-      const key = JSON.stringify([kind, seated, wish]);
+      const key = JSON.stringify([kind, seated, age, wish]);
       const known = this.own.get(key) ?? [];
       this.own.set(key, known);
       // two of a kind are enough for a crew
-      if (known.length < 2) known.push(dress(this.shape, { outfit: this.outfit, far: kind === "far", seated, ...wish }, this.random));
+      if (known.length < 2) known.push(dress(this.shape, { outfit: this.outfit, far: kind === "far", seated, age, ...wish }, this.random));
       return known[this.members.length % known.length];
     }
-    const looks = this.looks[seated ? (`${kind}Seat` as const) : kind];
+    const key = `${kind} ${seated} ${age}`;
+    const looks = this.looks.get(key) ?? [];
+    this.looks.set(key, looks);
     if (looks.length >= this.most[kind]) return looks[this.members.length % looks.length];
-    const made = dress(this.shape, { outfit: this.outfit, far: kind === "far", seated }, this.random);
+    const made = dress(this.shape, { outfit: this.outfit, far: kind === "far", seated, age }, this.random);
     looks.push(made);
     return made;
   }
@@ -122,7 +128,7 @@ export class Crowd {
     const size = someone.height ?? 1.56 + this.random() * 0.3;
     const fond = someone.hand || someone.to ? undefined : FOND[someone.pose];
     if (fond) return this.stand(someone, size, fond === "none" ? undefined : fond);
-    const { mesh, bones } = onBones(this.look(someone.near ? "near" : "far", isSeated(someone.pose), someone.look), this.material);
+    const { mesh, bones } = onBones(this.look(someone.near ? "near" : "far", isSeated(someone.pose), size, someone.look), this.material);
     mesh.scale.setScalar(size);
     if (someone.pose === "phone") addPhone(bones, size);
     const root = new Group();
@@ -144,7 +150,7 @@ export class Crowd {
   }
 
   private stand(someone: Someone, size: number, fond?: Gesture) {
-    const standing = new Standing(this.look(someone.near ? "near" : "far", false, someone.look), this.material, size, size < 1.36, 1, this.random);
+    const standing = new Standing(this.look(someone.near ? "near" : "far", false, size, someone.look), this.material, size, size < CHILD, 1, this.random);
     Object.assign(standing, { x: someone.x, z: someone.z, heading: someone.turn ?? 0 });
     Object.assign(standing.feet, new Feet(standing));
     const { root, mesh, bones, phase } = standing;
@@ -166,6 +172,7 @@ export class Crowd {
     }
     member.body.position.y = applyPose(member.bones, member.pose, { time, phase: member.phase, walked: member.gone / member.size }) * member.size;
     member.sitter?.update(member.bones, time, member.phase, step);
+    moveFace(member.bones, { time, phase: member.phase, smiles: 0.4, ...member.sitter?.face });
     if (member.fear > 0) this.flinch(member, time);
     if (!member.hand) return;
     member.root.updateWorldMatrix(true, true);
@@ -235,7 +242,7 @@ export class Crowd {
     this.members.length = 0;
     this.bystanders.clear();
     this.group.clear();
-    for (const looks of Object.values(this.looks)) looks.length = 0;
+    this.looks.clear();
     this.own.clear();
   }
 }

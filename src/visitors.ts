@@ -2,6 +2,7 @@ import { Group } from "three";
 import type { BufferGeometry, Material, Mesh, SkinnedMesh } from "three";
 import { behave } from "./behave.ts";
 import { type Body, loadBody } from "./body.ts";
+import type { Age } from "./faces.ts";
 import { Feet, turnBetween } from "./feet.ts";
 import { holdHands, placeBones } from "./figure.ts";
 import { alongGlass, between, type Floor, isClear, isFree, isWayOut, nearestGlass, type Spot, type Walkway } from "./floor.ts";
@@ -52,6 +53,8 @@ export class Visitors {
   private readonly random: Random;
   private readonly material: Material;
   private readonly shapes: BufferGeometry[] = [];
+  private readonly little: BufferGeometry[] = [];
+  private readonly dress: (age?: Age) => BufferGeometry;
   private readonly unit: number;
   /** On a belt: where those who stroll and those who stand keep to, and where it starts. */
   private readonly belt?: { left: number; right: number; start: number; round: number };
@@ -75,8 +78,9 @@ export class Visitors {
     const outfit = options.outfit ?? "everyday";
     this.material = materialFor(outfit, options.shade);
     this.group.name = "people";
+    this.dress = (age) => dress(shape, { outfit, age, far: !options.near }, random);
     const looks = min(options.count, options.near ? 10 : 14);
-    for (let i = 0; i < looks; i++) this.shapes.push(dress(shape, { outfit, far: !options.near }, random));
+    for (let i = 0; i < looks; i++) this.shapes.push(this.dress());
     let left = options.count;
     while (left > 0) {
       const chance = random();
@@ -98,7 +102,10 @@ export class Visitors {
     const members: Someone[] = [];
     for (let i = 0; i < adults + children; i++) {
       const child = i >= adults;
-      const one = new Someone(this.shapes[this.everyone.length % this.shapes.length], this.material, child ? 0.98 + random() * 0.32 : 1.56 + random() * 0.3, child, this.unit, random);
+      const shapes = child ? this.little : this.shapes;
+      // a child for every third look of the grown-ups
+      if (child && shapes.length * 3 < this.shapes.length) shapes.push(this.dress("child"));
+      const one = new Someone(shapes[this.everyone.length % shapes.length], this.material, child ? 0.98 + random() * 0.32 : 1.56 + random() * 0.3, child, this.unit, random);
       one.mesh.castShadow = shadows;
       one.mesh.receiveShadow = shadows;
       // side by side, children at the outside with a hand to hold

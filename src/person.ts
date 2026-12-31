@@ -1,12 +1,14 @@
 import type { BufferGeometry, Material, Mesh } from "three";
 import { BackSide, Bone, DoubleSide, Group, Matrix4, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Skeleton, SkinnedMesh, Sphere, Vector3 } from "three";
 import { type Body, loadBody } from "./body.ts";
+import { moveFace } from "./face-moves.ts";
 import { addPhone, addSnorkelGear, type Shade, swimRing } from "./gear.ts";
 import { dress, type Look, type Outfit } from "./looks.ts";
 import { applyPose, type Bones, isSeated, type Pose } from "./poses.ts";
 import { type Random, seeded } from "./random.ts";
-import { BONES, JOINTS, PARENTS } from "./rig.ts";
+import { BONES, FACE_BONES, JAW, JOINTS, PARENTS } from "./rig.ts";
 import { Sitter } from "./sitters.ts";
+import { finely } from "./surface.ts";
 
 export interface PersonOptions extends Partial<Look> {
   pose?: Pose;
@@ -35,8 +37,8 @@ interface Joined {
   skeleton: Skeleton;
 }
 
-/** @internal The bones, joined up, for a figure one unit tall. */
-export function makeBones(): Joined {
+/** @internal The bones, joined up, for a figure one unit tall. With the place of an eye, it gets the bones of the face too. */
+export function makeBones(eye?: readonly [x: number, y: number, z: number]): Joined {
   const list = BONES.map((name, number) => {
     const bone = new Bone();
     bone.name = name;
@@ -46,13 +48,30 @@ export function makeBones(): Joined {
     return bone;
   });
   for (const [number, parent] of PARENTS.entries()) if (parent >= 0) list[parent].add(list[number]);
+  const names: string[] = [...BONES];
+  if (eye) {
+    const skull = BONES.indexOf("head");
+    const [x, y, z] = eye;
+    const places = { "eye.L": [x, y, z], "eye.R": [-x, y, z], lids: [0, y, z], smile: JAW, jaw: JAW } as const;
+    for (const name of FACE_BONES) {
+      const bone = new Bone();
+      bone.name = name;
+      const [px, py, pz] = places[name];
+      bone.position.set(px - JOINTS[skull][0], py - JOINTS[skull][1], pz - JOINTS[skull][2]);
+      list[skull].add(bone);
+      list.push(bone);
+      names.push(name);
+    }
+  }
   list[0].updateMatrixWorld(true);
-  return { bones: Object.fromEntries(BONES.map((name, number) => [name, list[number]])) as Bones, list, skeleton: new Skeleton(list) };
+  return { bones: Object.fromEntries(names.map((name, number) => [name, list[number]])) as unknown as Bones, list, skeleton: new Skeleton(list) };
 }
 
 /** @internal A dressed shape on bones of its own, or on `joined`, for a second layer over the first; the caller adds those to the scene. */
 export function onBones(geometry: BufferGeometry, material: Material, joined?: Joined): { mesh: SkinnedMesh; bones: Bones } {
-  const { bones, list, skeleton } = joined ?? makeBones();
+  const { bones, list, skeleton } = joined ?? makeBones(geometry.userData.eye);
+  // a child's head is large for its body
+  if (geometry.userData.child) bones.head.scale.setScalar(1.24);
   const mesh = new SkinnedMesh(geometry, material);
   if (!joined) mesh.add(list[0]);
   mesh.bind(skeleton, new Matrix4());
@@ -65,8 +84,8 @@ export function onBones(geometry: BufferGeometry, material: Material, joined?: J
 /** @internal */
 export function materialFor(outfit: Outfit, shade: Shade = plain): Material {
   if (outfit === "silhouette") return new MeshBasicMaterial({ color: "#03060a", side: DoubleSide });
-  if (outfit === "everyday" || outfit === "uniform") return shade(new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, shadowSide: BackSide, roughness: 0.82, envMapIntensity: 0.9 }), { key: "hito-person" });
-  return shade(new MeshPhysicalMaterial({ vertexColors: true, side: DoubleSide, shadowSide: BackSide, roughness: 0.55, envMapIntensity: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.4 }), { key: "hito-wet-person" });
+  if (outfit === "everyday" || outfit === "uniform") return finely(shade(new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, shadowSide: BackSide, roughness: 0.82, envMapIntensity: 0.9 }), { key: "hito-person" }));
+  return finely(shade(new MeshPhysicalMaterial({ vertexColors: true, side: DoubleSide, shadowSide: BackSide, roughness: 0.55, envMapIntensity: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.4 }), { key: "hito-wet-person" }));
 }
 
 /** One figure. Put `root` in your scene, and call `update` with the time for every picture. */
@@ -107,6 +126,7 @@ export class Person {
     this.body.position.y = applyPose(this.bones, this.pose, { time, phase: this.phase, walked: walked / this.height }) * this.height;
     this.sitter?.update(this.bones, time, this.phase, Math.max(0, Math.min(1, time - this.time)));
     this.time = time;
+    moveFace(this.bones, { time, phase: this.phase, smiles: 0.35 + 0.35 * Math.sin(time * 0.23 + this.phase), ...this.sitter?.face });
   }
 
   dispose() {

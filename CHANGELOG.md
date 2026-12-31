@@ -3,7 +3,8 @@
 ## Unreleased
 
 - People who stand, watch, point, film, cheer, walk, sit, lean back, swim, snorkel and tread water, in everyday clothes, swimwear, a wetsuit or as a silhouette.
-- Clothes with clean edges: tops, open jackets, coats, skirts, trousers and shoes, six haircuts, men and women of different builds, and faces with eyes, brows and lips.
+- Thirteen kinds of everyday clothes with folds, collars, stripes and bags, fourteen haircuts of fine strands, beards and glasses.
+- Children, adults and old people, thin and heavy, each with a face of their own. Close by they blink, smile, talk, and look with their eyes first.
 - Nobody keeps a pose: people who stand talk, look round, shift their weight and take a few steps, people who sit talk, drink and lean forward, and a raised arm comes down again after a few seconds.
 - Uniforms for the crews of three starships, with a colour for each job, and for the officers and deck crew of a cruise ship.
 - Crowds that share a few looks, and that step back with their arms up when something scares them.

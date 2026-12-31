@@ -93,6 +93,11 @@ export class Someone implements Visitor, Walker {
   look: "eye" | "friend" | "ahead" | "phone" = "eye";
   yaw = 0;
   pitch = 0;
+  /** Where they want to look. */
+  wantYaw = 0;
+  wantPitch = 0;
+  /** From 0 to 1. */
+  smiles = 0;
   yawSpeed = 0;
   pitchSpeed = 0;
   hip = 0;
@@ -119,7 +124,8 @@ export class Someone implements Visitor, Walker {
     this.phase = random() * PI * 2;
     const broad = child ? 0.98 : 0.92 + random() * 0.16;
     mesh.scale.set(tall * unit * broad, tall * unit, tall * unit * broad);
-    if (child) bones.head.scale.setScalar(1.24);
+    // the smaller the child, the larger the head
+    if (child) bones.head.scale.setScalar(1.19 + 0.3 * Math.max(0, 1.34 - tall));
     addPhone(bones, tall);
     this.phone = bones["wrist.R"].children[0];
     this.phone.visible = false;

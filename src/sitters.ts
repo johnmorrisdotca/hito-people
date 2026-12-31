@@ -59,6 +59,12 @@ export class Sitter {
     return KINDS[pose] && new Sitter(pose, random);
   }
 
+  /** Where the eyes go before the head does, and whether the mouth moves. */
+  get face() {
+    const talks = (this.act === "talk" || this.act === "tell") && !this.down ? 1 : 0;
+    return { yaw: this.wantYaw - this.yaw, pitch: this.wantPitch - this.pitch, talks, smiles: talks || this.act === "point" ? 0.8 : 0.3 };
+  }
+
   /** Moves on by `step` seconds and adds the movements to a figure that already has its pose. */
   update(bones: Bones, time: number, phase: number, step: number) {
     const { random, kind } = this;

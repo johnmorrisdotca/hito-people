@@ -1,7 +1,11 @@
 import { type BufferGeometry, Color } from "three";
 import type { Body } from "./body.ts";
-import { addShoes, BUILDS, type Build, cloth, LOWER, Model, neck, skirt, step, type Top, top, trousers, UPPER } from "./cloth.ts";
-import { addFace, addHair, type Haircut, paintSkin } from "./head.ts";
+import { BUILDS, type Build, cloth, Model, neck, trousers } from "./cloth.ts";
+import { type Clothes, everyday } from "./clothes.ts";
+import { type Age, eyeOf, someFace } from "./faces.ts";
+import { addBeard, addHair, type Beard, type Haircut } from "./hair.ts";
+import { addFace, addGlasses, hintFace, paintSkin } from "./head.ts";
+import { creases, LOWER, step, UPPER } from "./measure.ts";
 import { pick, type Random } from "./random.ts";
 import { Wardrobe } from "./shell.ts";
 import { type Job, type Uniform, uniform } from "./uniforms.ts";
@@ -25,6 +29,12 @@ export interface Look {
   outfit: Outfit;
   /** Left out, chance picks one; swim shorts are for a man and a swimsuit for a woman unless you say so. */
   build?: Build;
+  /** `child` for a child's face, limbs and clothes; most others are adults, and some are old. */
+  age?: Age;
+  /** From -1, thin, over 0 to 1.5, heavy. */
+  weight?: number;
+  /** For the outfit `everyday`. */
+  clothes?: Clothes;
   /** For the outfit `uniform`: which design, and what the wearer does, which gives it its second colour. */
   uniform?: Uniform;
   job?: Job;
@@ -33,61 +43,35 @@ export interface Look {
   skin?: string;
   hair?: string;
   haircut?: Haircut;
+  beard?: Beard;
+  glasses?: boolean;
   /** For somebody who sits: no skirt and no long coat. */
   seated?: boolean;
   /** Uses the light version of the shape, for people further away. */
   far?: boolean;
 }
 
-export const SKIN = ["#f0c3a0", "#e8b795", "#d9a47c", "#c98f63", "#b57a50", "#8a5636", "#6b4029"] as const;
-export const HAIR = ["#15100d", "#241812", "#2a1a12", "#3a251a", "#5a3a20", "#7a4a2a", "#c9a05c", "#565351"] as const;
-const TOPS = ["#22262e", "#3a4250", "#6b6f76", "#8a2f2c", "#2c4a6e", "#c9c2b4", "#4d5a43", "#b08a52", "#15171b", "#7a4a58", "#e4e2dc", "#31404a"] as const;
-const SHIRTS = ["#e8e6e0", "#c8ccd2", "#8fa3b8", "#d8c8b0", "#2a2d33", "#a85a4a"] as const;
-const TROUSERS = ["#1c2028", "#2b3447", "#3b3a38", "#5b5348", "#14161a", "#6f6a60", "#3d5475"] as const;
-const SHOES = ["#15120f", "#3a2a1e", "#d8d6d0", "#1a1c22", "#7a7f86"] as const;
+export const SKIN = ["#f2cbad", "#eabb9b", "#dda983", "#cc9468", "#b57c52", "#8f5b3a", "#6f432c", "#563222"] as const;
+export const HAIR = ["#14100d", "#1b1411", "#241812", "#33211a", "#4a2f20", "#694529", "#8a5a34", "#a8472a", "#c39a5c", "#d8bd86"] as const;
+const SWIMWEAR = ["#1f5fa8", "#17284a", "#b8322e", "#1c1d22", "#1f8a84", "#e0a32c", "#d5637c", "#3f7d4e"] as const;
+/** Hair turns grey with the years. */
+const GREY = ["#6d6a67", "#8f8c88", "#b9b6b1", "#d9d6d0", "#4c4a48"] as const;
+const CUTS: Record<"man" | "woman" | "boy" | "girl" | "grandfather" | "grandmother", readonly Haircut[]> = {
+  man: ["short", "short", "short", "parted", "parted", "quiff", "cropped", "cropped", "curly", "balding"],
+  woman: ["long", "long", "wavy", "wavy", "bob", "bob", "ponytail", "ponytail", "bun", "curly", "short"],
+  boy: ["short", "short", "bowl", "parted", "cropped", "curly"],
+  girl: ["pigtails", "pigtails", "ponytail", "bob", "long", "wavy", "bun"],
+  grandfather: ["balding", "balding", "parted", "short", "cropped"],
+  grandmother: ["bob", "short", "curly", "curly", "bun"],
+};
 
-function everyday(wardrobe: Wardrobe, model: Model, look: Look, build: Build, skin: Color, random: Random) {
-  const { bare, arm, down } = model;
-  const colour = new Color(look.colour ?? pick(TOPS, random));
-  const below = new Color(pick(TROUSERS, random));
-  const shoe = new Color(pick(SHOES, random));
-  const style = random();
-  const woman = build === "woman";
-  const long = UPPER + LOWER - 0.012;
-  const dressed = woman && random() < 0.34 && !look.seated;
-  const jacket = !dressed && style < 0.4;
-  const coat = !dressed && style >= 0.4 && style < 0.56 && !look.seated;
-  const sleeve = jacket || coat || style > 0.74 ? long : 0.085 + random() * 0.02;
-  const hem = dressed ? 0.585 : jacket || coat ? 0.47 : 0.485;
-  const flowing = random() < 0.5 ? colour : below;
-  const shirt: Top = { colour, sleeve, hem, open: random() * 0.014, bulk: 0.006 + (sleeve === long ? 0.003 : 0), front: -1, trims: dressed ? [{ colour: flowing, inside: [({ x, y }) => (abs(x) > 0.112 ? -1 : 0.604 - y)] }] : [] };
-  if (jacket) {
-    wardrobe.wear(bare, top(model, { ...shirt, colour: new Color(pick(SHIRTS, random)), sleeve: 0.03, hem: 0.49, bulk: 0.005 }));
-    wardrobe.wear(bare, top(model, { ...shirt, open: -0.006, bulk: 0.014, front: 0.012 }));
-  } else wardrobe.wear(bare, top(model, coat ? { ...shirt, open: -0.014, bulk: 0.014 } : shirt));
-  if (coat) skirt(wardrobe, model, colour, 0.6, 0.36 + random() * 0.03, 0.012);
-  const bareLegs = dressed && random() < 0.5;
-  if (dressed) {
-    skirt(wardrobe, model, flowing, 0.605, 0.27 + random() * 0.07, 0.02 + random() * 0.02);
-    if (!bareLegs) wardrobe.wear(bare, { ...trousers(model, new Color("#17181c"), 0.05, 0.5, 0), out: () => 0.0012, least: 0.0008, smooth: 0, rim: false });
-  } else wardrobe.wear(bare, trousers(model, below, 0.05, jacket || coat ? 0.5 : 0.515, 0.033 + random() * 0.008));
-  addShoes(wardrobe, model, shoe, coat || (dressed && !bareLegs));
-  const covered = (point: number) => {
-    const [, y, z] = model.at(point);
-    if (arm[point] > 0.5) return down[point] < sleeve - 0.03;
-    if (y > 0.51) return neck(0.034, y, z) > 0;
-    return y < 0.034 || !bareLegs || y > 0.5;
-  };
-  wardrobe.skin(bare, covered, paintSkin(model, skin, woman));
-}
-
-function swimwear(wardrobe: Wardrobe, model: Model, look: Look, skin: Color, woman: boolean) {
+function swimwear(wardrobe: Wardrobe, model: Model, look: Look, skin: Color, random: Random) {
   const { bare, arm, down, head } = model;
-  const suit = new Color(look.colour ?? "#1f5fa8");
+  const suit = new Color(look.colour ?? (look.outfit === "wetsuit" ? "#1f3a5c" : pick(SWIMWEAR, random)));
   const panel = suit.clone().multiplyScalar(0.55);
   const fine = bare.count > 5000;
   const long = UPPER + LOWER - 0.006;
-  const body = paintSkin(model, skin, woman);
+  const body = paintSkin(model, skin);
   if (look.outfit === "wetsuit") {
     const covers = (point: number) => {
       const [, y, z] = model.at(point);
@@ -98,6 +82,7 @@ function swimwear(wardrobe: Wardrobe, model: Model, look: Look, skin: Color, wom
       covers,
       out: () => 0.0035,
       least: 0.002,
+      grain: (at) => creases(at.x, at.y, at.z, 0.12),
       smooth: fine ? 5 : 0,
       rim: true,
       paint: ({ x, y, z }, into) => into.copy(suit).lerp(panel, max(step(0.082, 0.092, abs(x)) * step(0.44, 0.46, y) * step(0.79, 0.77, y), step(0.32, 0.31, y) * step(0.23, 0.24, y) * step(0.02, 0.03, z))),
@@ -114,7 +99,7 @@ function swimwear(wardrobe: Wardrobe, model: Model, look: Look, skin: Color, wom
       const front = z > 0.015 ? 0.768 + 0.25 * max(0, abs(x) - 0.02) : 0.745;
       return min(max(strap, min(front - y, 0.092 - abs(x) + max(0, 0.72 - y))), y - 0.452 - abs(x) * 0.62);
     };
-    wardrobe.wear(bare, { covers, out: () => 0.0022, least: 0.0016, smooth: fine ? 4 : 0, rim: true, paint: (_, into) => into.copy(suit) });
+    wardrobe.wear(bare, { covers, out: () => 0.0022, least: 0.0016, grain: (at) => creases(at.x, at.y, at.z, 0.08), smooth: fine ? 4 : 0, rim: true, paint: (_, into) => into.copy(suit) });
     wardrobe.skin(bare, (point) => covers(point) > 0.02, body);
   }
 }
@@ -123,15 +108,32 @@ function swimwear(wardrobe: Wardrobe, model: Model, look: Look, skin: Color, wom
 export function dress(body: Body, look: Look, random: Random): BufferGeometry {
   const build = look.build ?? (look.outfit === "shorts" ? "man" : look.outfit === "swimsuit" ? "woman" : pick(BUILDS, random));
   const woman = build === "woman";
+  const working = look.outfit === "uniform";
+  const age = look.age ?? (random() < (working ? 0 : 0.14) ? "elder" : "adult");
+  const child = age === "child";
   const skin = new Color(look.skin ?? pick(SKIN, random));
-  const hair = new Color(look.hair ?? pick(HAIR, random));
-  const cut = look.haircut ?? pick(woman ? look.outfit === "uniform" ? (["bob", "ponytail", "short"] as const) : (["long", "long", "bob", "bob", "ponytail", "bun", "short"] as const) : (["short", "short", "short", "cropped"] as const), random);
-  const model = new Model(body, look.far ?? false, build, random);
+  const dark = skin.r + skin.g + skin.b < 0.75;
+  const grey = age === "elder" && random() < 0.88;
+  const hair = new Color(look.hair ?? (grey ? pick(GREY, random) : pick(dark ? HAIR.slice(0, 4) : HAIR, random)));
+  const cuts = CUTS[child ? (woman ? "girl" : "boy") : age === "elder" ? (woman ? "grandmother" : "grandfather") : build];
+  const cut = look.haircut ?? (working && woman ? pick(["bob", "ponytail", "bun", "short"] as const, random) : dark && random() < 0.5 ? pick(woman ? (["afro", "curly", "bun"] as const) : (["cropped", "cropped", "curly"] as const), random) : pick(cuts, random));
+  // most are of middling weight, some thin and some heavy
+  const weight = look.weight ?? (child ? (random() - 0.55) * 0.9 : (random() + random() - 0.95) * (working ? 0.8 : 1.1) + (random() < 0.14 && !working ? 0.6 : 0));
+  const lively = !look.far && look.outfit !== "silhouette";
+  const model = new Model(body, look.far ?? false, { build, weight, face: someFace(age, woman, random) }, random, lively);
   const wardrobe = new Wardrobe();
-  if (look.outfit === "everyday" || look.outfit === "silhouette") everyday(wardrobe, model, look, build, skin, random);
-  else if (look.outfit === "uniform") uniform(wardrobe, model, look, paintSkin(model, skin, woman), random);
-  else swimwear(wardrobe, model, look, skin, woman);
+  if (look.outfit === "everyday" || look.outfit === "silhouette") everyday(wardrobe, model, look, paintSkin(model, skin), random);
+  else if (working) uniform(wardrobe, model, look, paintSkin(model, skin), random);
+  else swimwear(wardrobe, model, look, skin, random);
   addHair(wardrobe, model, cut, hair);
-  if (!look.far && look.outfit !== "silhouette") addFace(wardrobe, model, hair, skin, random, woman);
-  return wardrobe.finish();
+  const beard = look.beard ?? (woman || child ? "none" : pick(["none", "none", "none", "stubble", "stubble", "full", "goatee", "moustache"] as const, random));
+  addBeard(wardrobe, model, beard, hair);
+  if (lively) addFace(wardrobe, model, hair, skin, random);
+  else if (look.outfit !== "silhouette") hintFace(wardrobe, model, hair);
+  const glasses = look.glasses ?? (look.outfit === "everyday" && random() < (age === "elder" ? 0.5 : child ? 0.08 : 0.2));
+  if (glasses && !look.far) addGlasses(wardrobe, model, new Color(pick(["#17181b", "#3a2a20", "#8b8f94", "#5a2a2a"], random)));
+  const geometry = wardrobe.finish();
+  if (lively) geometry.userData.eye = eyeOf(model.figure.face).at;
+  geometry.userData.child = child;
+  return geometry;
 }

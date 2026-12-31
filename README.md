@@ -99,12 +99,14 @@ swimmer.update(time);
 - **Poses / ポーズ:** `stand` `watch` `point` `phone` `cheer` `touch` `walk` `palm` `wrist` `lean` `sit` `recline` `lie` `swim` `snorkel` `tread`
 - **Clothes / 服装:** `everyday` `shorts` `swimsuit` `wetsuit` `uniform` `silhouette`
 - **Uniforms / 制服:** `garden` `thunder` `harbour` `officer` `deck`, with a colour for each job: `pilot` `engineer` `gardener` `medic` `host`
-- **Looks / 見た目:** `build` (`man` `woman`), `haircut` (`short` `cropped` `bob` `long` `ponytail` `bun`), `skin`, `hair`, `colour`, `height`. Chance picks what you leave out. / 指定しないものは自動で選ばれます。
+- **Everyday clothes / 普段着:** `clothes`: `tshirt` `striped` `polo` `shirt` `sweater` `hoodie` `jacket` `blazer` `coat` `vest` `dress` `skirt` `dungarees`
+- **Looks / 見た目:** `age` (`child` `adult` `elder`), `build` (`man` `woman`), `weight` (-1 to 1.5), `haircut` (`short` `cropped` `parted` `quiff` `curly` `afro` `balding` `bowl` `bob` `long` `wavy` `ponytail` `pigtails` `bun`), `beard` (`none` `stubble` `moustache` `goatee` `full`), `glasses`, `skin`, `hair`, `colour`, `height`. Chance picks what you leave out. / 指定しないものは自動で選ばれます。
+- **Faces / 顔:** everybody close by has a face of their own, blinks, smiles, moves their mouth when they talk, and looks at things with their eyes first and their head after. In a crowd, anybody below 1.36 m is a child. / 近くの人はそれぞれ違う顔で、まばたきをし、ほほえみ、話すと口が動きます。まず目、次に頭が動きます。群衆では、身長1.36メートル未満の人は子どもになります。
 - **In the water / 水中用:** `gear` adds a mask, snorkel and fins, and `ring` a swim ring. / `gear` はマスク、シュノーケル、フィン、`ring` は浮き輪です。
 
-`POSE_NAMES` and `OUTFIT_NAMES` hold their names in English and Japanese.
+`POSE_NAMES`, `OUTFIT_NAMES` and `CLOTHES_NAMES` hold their names in English and Japanese.
 
-`POSE_NAMES` と `OUTFIT_NAMES` に英語と日本語の名前があります。
+`POSE_NAMES`、`OUTFIT_NAMES`、`CLOTHES_NAMES` に英語と日本語の名前があります。
 
 ## A scuba diver / スキューバダイバー
 

@@ -1,10 +1,12 @@
 export { type Body, loadBody } from "./body.ts";
 export { BUILDS, type Build } from "./cloth.ts";
+export { CLOTHES, CLOTHES_NAMES, type Clothes } from "./clothes.ts";
 export { Crowd, type CrowdOptions, createCrowd, type Someone } from "./crowd.ts";
 export { BREATH, createDiver, DIVER_ARMS, Diver, type DiverArms, type DiverMoment, type DiverOptions, STROKE_NAMES, STROKES, type Stroke } from "./diver/diver.ts";
+export { AGES, type Age } from "./faces.ts";
 export type { Floor, Spot, Walkway } from "./floor.ts";
 export { addPhone, addSnorkelGear, type Shade, swimRing } from "./gear.ts";
-export { HAIRCUTS, type Haircut } from "./head.ts";
+export { BEARDS, type Beard, HAIRCUTS, type Haircut } from "./hair.ts";
 export { dress, HAIR, type Look, OUTFIT_NAMES, OUTFITS, type Outfit, SKIN } from "./looks.ts";
 export { createPerson, Person, type PersonOptions } from "./person.ts";
 export { applyPose, type Bones, type Moment, POSE_NAMES, POSES, type Pose } from "./poses.ts";

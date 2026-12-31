@@ -1,7 +1,7 @@
 import { type Bone, Vector3 } from "three";
 import { GESTURES, HANG } from "./gestures.ts";
 import { ARMS, type Footing, hipRoom, layLimb, placeLeg } from "./limbs.ts";
-import { BONES, type BoneName, JOINTS } from "./rig.ts";
+import { BONES, type BoneName, type FaceBoneName, JOINTS } from "./rig.ts";
 
 /**
  * Everything a figure can do. English and Japanese names are in `POSE_NAMES`. For `sit`, `recline` and `lie` 0 is the height of the seat.
@@ -32,7 +32,8 @@ export const POSE_NAMES: Record<Pose, readonly [english: string, japanese: strin
 /** @internal Whether a pose rests on a seat, so that no skirt or long coat goes with it. */
 export const isSeated = (pose: Pose) => pose === "sit" || pose === "recline" || pose === "lie";
 
-export type Bones = Record<BoneName, Bone>;
+/** The bones of the face are there on figures close by only. */
+export type Bones = Record<BoneName, Bone> & Partial<Record<FaceBoneName, Bone>>;
 
 export interface Moment {
   /** Seconds since the start. */
