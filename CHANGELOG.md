@@ -9,4 +9,5 @@
 - Crowds that share a few looks, and that step back with their arms up when something scares them.
 - Visitors who stroll through a hall alone, in pairs and as families, stop at the glass, look, point, film, talk, hold hands, ride a moving walkway or an endless belt and walk on. Their feet stay where they are put down.
 - Scuba divers with a suit, hood, mask, regulator, jacket, tank, hoses that follow the head and fins that bend. They flutter, frog kick or hover, breathe, and can hold a lamp.
+- Beings that are not people, each with an import of its own: the Keepers, tall aliens who glide and whose skin lights up (`/aliens`), and robots that walk on three legs, clean glass, feed animals and polish floors (`/robots`).
 - A demo page and an embed page, in English and Japanese.

@@ -4,7 +4,8 @@ import type { Language } from "./words.ts";
 
 const NAME = "@johnmorrisdotca/hito-people";
 const PAGE = "https://johnmorrisdotca.github.io/hito-people/";
-const MAKE: Record<SceneName, string> = { visitors: "createVisitors", belt: "createVisitors", crowd: "createCrowd", person: "createPerson", swimmers: "createPerson", diver: "createDiver" };
+const MAKE: Record<SceneName, string> = { visitors: "createVisitors", belt: "createVisitors", crowd: "createCrowd", person: "createPerson", swimmers: "createPerson", diver: "createDiver", keepers: "createKeepers", robots: "createRobots" };
+const FROM: Partial<Record<SceneName, string>> = { keepers: "/aliens", robots: "/robots" };
 
 /** The lines that make the people, and the one that moves them. */
 function people(scene: SceneName, { seed, pose, outfit }: Choice): [make: string, move: string, root: string] {
@@ -16,6 +17,9 @@ function people(scene: SceneName, { seed, pose, outfit }: Choice): [make: string
   }
   if (scene === "crowd") return [`const people = await createCrowd({ seed: ${seed} });\n  for (let i = 0; i < 12; i++) people.add({ x: (i % 6) - 2.5, z: -Math.floor(i / 6), pose: i % 3 ? 'cheer' : 'phone', near: true });`, "people.update(time, step)", "people.group"];
   if (scene === "diver") return [`const people = await createDiver({ seed: ${seed}, lamp: true });\n  people.root.position.y = 1;`, "people.swim(time)", "people.root"];
+  if (scene === "keepers" || scene === "robots") {
+    return [`const people = ${scene === "keepers" ? "await " : ""}${MAKE[scene]}({ seed: ${seed}, count: 3, look: () => ({ x: Math.sin(performance.now() / 3000) * 2, y: 1.6, z: 2 }) });`, "people.update(time, step)", "people.group"];
+  }
   const [does, wears] = scene === "swimmers" ? ["tread", "shorts"] : [pose, outfit];
   return [`const people = await createPerson({ seed: ${seed}, pose: '${does}', outfit: '${wears}' });`, "people.update(time)", "people.root"];
 }
@@ -26,7 +30,7 @@ function code(scene: SceneName, choice: Choice): string {
     ? `  let last = 0;\n  renderer.setAnimationLoop(now => { const time = now / 1000, step = Math.min(0.1, time - last); last = time; ${move}; renderer.render(scene, camera); });`
     : `  renderer.setAnimationLoop(now => { const time = now / 1000; ${move}; renderer.render(scene, camera); });`;
   return `import * as THREE from 'three';
-import { ${MAKE[scene]} } from '${NAME}';
+import { ${MAKE[scene]} } from '${NAME}${FROM[scene] ?? ""}';
 
 export async function start(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });

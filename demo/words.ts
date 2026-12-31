@@ -8,6 +8,8 @@ const WORDS = {
   person: ["One person", "ひとり"],
   swimmers: ["Swimmers", "泳ぐ人たち"],
   diver: ["A scuba diver", "スキューバダイバー"],
+  keepers: ["The Keepers", "守り手"],
+  robots: ["Robots at work", "働くロボット"],
   pose: ["Pose", "ポーズ"],
   outfit: ["Clothes", "服装"],
   pause: ["Pause", "止める"],

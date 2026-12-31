@@ -38,6 +38,16 @@
       "import": "./dist/index.js",
       "default": "./dist/index.js"
     },
+    "./aliens": {
+      "types": "./dist/aliens/index.d.ts",
+      "import": "./dist/aliens/index.js",
+      "default": "./dist/aliens/index.js"
+    },
+    "./robots": {
+      "types": "./dist/robots/index.d.ts",
+      "import": "./dist/robots/index.js",
+      "default": "./dist/robots/index.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

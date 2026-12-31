@@ -123,6 +123,30 @@ The head points along +x. `diver.mouth` is where bubbles come out. `diver.pose` 
 
 頭は +x の向きです。`diver.mouth` は泡の出る位置です。`diver.pose` を使うと、足、呼吸、頭の動きを自分で決められます。
 
+## Aliens and robots / 宇宙人とロボット
+
+They have imports of their own and use nothing of the people. Both are drawn in code, stand with their feet at height 0 and look along +z.
+人とは別の読み込み口です。どちらもコードだけで描かれ、足もとは高さ0、+zの方向を向きます。
+
+```js
+import { createKeepers } from '@johnmorrisdotca/hito-people/aliens';
+import { createRobots } from '@johnmorrisdotca/hito-people/robots';
+
+const fish = { x: 0, y: 1.6, z: 2 }; // what they look at; a function that gives a point, or nothing, works too
+const keepers = await createKeepers({ count: 3, seed: 4, look: fish });
+const robots = createRobots({
+  herons: [{ at: [2, 0, 0], turn: 0.4, does: 'carry' }],
+  polishers: [{ path: [[-2, 0, 1], [0, 0, 2], [2, 0, 1]], seconds: 30 }],
+});
+scene.add(keepers.group, robots.group);
+
+// for every picture: seconds since the start, and since the last picture
+keepers.update(time, step);
+robots.update(time, step);
+```
+
+The Keepers glide on the edge of a mantle, blink, and hold a hand out to what comes near; then their skin lights up. The robots are three-legged herons, a glass cleaner, a feeder on a rail (`feed` is called with the place where food falls) and floor polishers. `asleep` adds herons that are switched off, at little cost.
+
 ## Your own light / 独自の光
 
 Every `create` function takes `shade`, which gets each material before it is used and gives back the one to use. That is how a scene adds water to its swimmers. `about.key` is the same for materials that may share a shader.
