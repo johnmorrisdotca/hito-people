@@ -45,6 +45,9 @@ export interface ViewChoice {
 const FRONT: ViewChoice = { yaw: 0, tilt: 0, zoom: 1, panX: 0, panY: 0 };
 const between = (value: number, least: number, most: number) => Math.min(most, Math.max(least, value));
 
+/** A picture that takes longer, in milliseconds, is slow. */
+const SLOW = 100;
+
 /** @internal */
 export class Stage {
   playing = true;
@@ -60,6 +63,11 @@ export class Stage {
   private shown?: Shown;
   private seen = true;
   private frame = 0;
+  /** The timer of a slow computer's breath between two pictures. */
+  private breath = 0;
+  /** Tells when the graphics card is done with the last picture, and when that one was begun. */
+  private done: WebGLSync | null = null;
+  private begun = 0;
   private last = 0;
   private time = 0;
   private asked = 0;
@@ -124,17 +132,47 @@ export class Stage {
 
   /** Asks for one more picture, unless one is already on its way. */
   private wake() {
-    if (!this.frame && this.seen && !document.hidden) this.frame = requestAnimationFrame((now) => this.draw(now));
+    if (!this.frame && !this.breath && this.seen && !document.hidden) this.frame = requestAnimationFrame((now) => this.draw(now));
+  }
+
+  /**
+   * Whether the last picture is finished. Without this, pictures pile up on a slow computer and the page answers late. One that took long is followed by a
+   * breath of a quarter of its time, so that the rest of the page gets its turn.
+   */
+  private ready(): boolean {
+    if (!this.done) return true;
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    if (gl.clientWaitSync(this.done, 0, 0) === gl.TIMEOUT_EXPIRED) {
+      this.wake();
+      return false;
+    }
+    gl.deleteSync(this.done);
+    this.done = null;
+    const took = performance.now() - this.begun;
+    if (took < SLOW) return true;
+    this.breath = window.setTimeout(
+      () => {
+        this.breath = 0;
+        this.wake();
+      },
+      Math.min(took / 4, 250),
+    );
+    return false;
   }
 
   private draw(now: number) {
     this.frame = 0;
+    if (!this.ready()) return;
     if (this.playing && this.shown) {
       const step = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
       this.time += step;
       this.shown.update(this.time, step);
     }
+    this.begun = performance.now();
     this.renderer.render(this.scene, this.camera);
+    const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    this.done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
     this.last = this.playing ? now : 0;
     if (this.playing && this.shown) this.wake();
   }
@@ -216,6 +254,7 @@ export class Stage {
     this.playing = false;
     this.seen = false;
     cancelAnimationFrame(this.frame);
+    clearTimeout(this.breath);
     this.sized.disconnect();
     this.watched.disconnect();
     document.removeEventListener("visibilitychange", this.woken);
