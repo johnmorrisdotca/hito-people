@@ -56,6 +56,19 @@ export function isClear(floor: Floor, from: Spot, to: Spot): boolean {
   return true;
 }
 
+/** Whether somebody can walk out here: the way to a door is clear, but for the last two metres, which may be off the floor. */
+export function isWayOut(floor: Floor, from: Spot, door: Spot): boolean {
+  const far = Math.hypot(door[0] - from[0], door[1] - from[1]);
+  if (far <= 2) return true;
+  // as near to the door as the floor goes
+  for (let short = 0; short <= 2; short += 0.25) {
+    const part = 1 - short / far;
+    const edge: Spot = [from[0] + (door[0] - from[0]) * part, from[1] + (door[1] - from[1]) * part];
+    if (isFree(floor, edge[0], edge[1])) return isClear(floor, from, edge);
+  }
+  return false;
+}
+
 /** The nearest place on the glass, and which way the glass runs there. */
 export function nearestGlass(floor: Floor, x: number, z: number): { x: number; z: number; alongX: number; alongZ: number; far: number } {
   const lap = laps(floor, z);

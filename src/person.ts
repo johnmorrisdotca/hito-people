@@ -1,9 +1,9 @@
-import { BackSide, Bone, DoubleSide, Group, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Skeleton, SkinnedMesh, Sphere, Vector3 } from "three";
+import { BackSide, Bone, DoubleSide, Group, Matrix4, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Skeleton, SkinnedMesh, Sphere, Vector3 } from "three";
 import type { BufferGeometry, Material, Mesh } from "three";
 import { type Body, loadBody } from "./body.ts";
 import { addPhone, addSnorkelGear, type Shade, swimRing } from "./gear.ts";
 import { dress, type Look, type Outfit } from "./looks.ts";
-import { applyPose, type Bones, type Pose } from "./poses.ts";
+import { applyPose, type Bones, isSeated, type Pose } from "./poses.ts";
 import { type Random, seeded } from "./random.ts";
 import { BONES, JOINTS, PARENTS } from "./rig.ts";
 
@@ -28,8 +28,14 @@ const WATER_POSES: readonly Pose[] = ["swim", "snorkel", "tread"];
 /** Every pose stays inside this, arms up and legs out, so a figure out of sight is not drawn. */
 const ROOM = new Sphere(new Vector3(0, 0.55, 0), 0.95);
 
+interface Joined {
+  bones: Bones;
+  list: Bone[];
+  skeleton: Skeleton;
+}
+
 /** @internal The bones, joined up, for a figure one unit tall. */
-export function makeBones(): { bones: Bones; list: Bone[] } {
+export function makeBones(): Joined {
   const list = BONES.map((name, number) => {
     const bone = new Bone();
     bone.name = name;
@@ -39,15 +45,16 @@ export function makeBones(): { bones: Bones; list: Bone[] } {
     return bone;
   });
   for (const [number, parent] of PARENTS.entries()) if (parent >= 0) list[parent].add(list[number]);
-  return { bones: Object.fromEntries(BONES.map((name, number) => [name, list[number]])) as Bones, list };
+  list[0].updateMatrixWorld(true);
+  return { bones: Object.fromEntries(BONES.map((name, number) => [name, list[number]])) as Bones, list, skeleton: new Skeleton(list) };
 }
 
-/** @internal A dressed shape on bones of its own. */
-export function onBones(geometry: BufferGeometry, material: Material): { mesh: SkinnedMesh; bones: Bones } {
-  const { bones, list } = makeBones();
+/** @internal A dressed shape on bones of its own, or on `joined`, for a second layer over the first; the caller adds those to the scene. */
+export function onBones(geometry: BufferGeometry, material: Material, joined?: Joined): { mesh: SkinnedMesh; bones: Bones } {
+  const { bones, list, skeleton } = joined ?? makeBones();
   const mesh = new SkinnedMesh(geometry, material);
-  mesh.add(list[0]);
-  mesh.bind(new Skeleton(list));
+  if (!joined) mesh.add(list[0]);
+  mesh.bind(skeleton, new Matrix4());
   mesh.boundingSphere = ROOM.clone();
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -77,7 +84,7 @@ export class Person {
     this.height = options.height ?? 1.7;
     this.phase = random() * Math.PI * 2;
     const outfit = options.outfit ?? (WATER_POSES.includes(this.pose) ? "shorts" : "everyday");
-    const { mesh, bones } = onBones(dress(shape, { seated: this.pose === "sit" || this.pose === "recline", ...options, outfit }, random), materialFor(outfit, shade));
+    const { mesh, bones } = onBones(dress(shape, { seated: isSeated(this.pose), ...options, outfit }, random), materialFor(outfit, shade));
     this.bones = bones;
     this.body = mesh;
     mesh.scale.setScalar(this.height);

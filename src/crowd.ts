@@ -5,13 +5,13 @@ import { addPhone, type Shade } from "./gear.ts";
 import { ARMS, layLimb, outward, SIDES } from "./limbs.ts";
 import { dress, type Outfit } from "./looks.ts";
 import { materialFor, onBones } from "./person.ts";
-import { applyPose, type Bones, type Pose } from "./poses.ts";
+import { applyPose, type Bones, isSeated, type Pose } from "./poses.ts";
 import { type Random, seeded } from "./random.ts";
 
 export interface Someone {
   x: number;
   z: number;
-  /** The height of the ground, or of the seat for `sit` and `recline` (0.45 when left out). */
+  /** The height of the ground, or of the seat for `sit`, `recline` and `lie` (0.45 when left out). */
   y?: number;
   /** Which way they face: 0 is +z. Walkers face where they go. */
   turn?: number;
@@ -89,12 +89,12 @@ export class Crowd {
 
   add(someone: Someone) {
     const size = someone.height ?? 1.56 + this.random() * 0.3;
-    const { mesh, bones } = onBones(this.look(someone.near ? "near" : "far", someone.pose === "sit" || someone.pose === "recline"), this.material);
+    const { mesh, bones } = onBones(this.look(someone.near ? "near" : "far", isSeated(someone.pose)), this.material);
     mesh.scale.setScalar(size);
     if (someone.pose === "phone") addPhone(bones, size);
     const root = new Group();
     root.add(mesh);
-    const seat = someone.pose === "sit" || someone.pose === "recline" ? 0.45 : 0;
+    const seat = isSeated(someone.pose) ? 0.45 : 0;
     root.position.set(someone.x, someone.y ?? seat, someone.z);
     root.rotation.y = someone.turn ?? 0;
     let way = 0;
@@ -125,7 +125,7 @@ export class Crowd {
   /** Something frightening is here, in the crowd's own space, now: whoever stands within `reach` metres steps back from it with both arms up, and walkers hurry. Call it for as long as it lasts; it passes in about a second. */
   scare(at: { x: number; y: number; z: number }, reach: number) {
     for (const member of this.members) {
-      if (member.pose === "sit" || member.pose === "recline") continue;
+      if (isSeated(member.pose) || member.pose === "lean") continue;
       const [x, z] = [member.root.position.x - at.x, member.root.position.z - at.z];
       // from the head up it is as near as it looks
       const above = Math.max(0, at.y - member.root.position.y - member.size);

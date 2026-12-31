@@ -1,10 +1,13 @@
 import { type Bone, Vector3 } from "three";
-import { HANG } from "./gestures.ts";
+import { GESTURES, HANG } from "./gestures.ts";
 import { ARMS, type Footing, hipRoom, layLimb, placeLeg } from "./limbs.ts";
 import { type BoneName, BONES, JOINTS } from "./rig.ts";
 
-/** Everything a figure can do. English and Japanese names are in `POSE_NAMES`. */
-export const POSES = ["stand", "watch", "point", "phone", "cheer", "walk", "palm", "wrist", "sit", "recline", "swim", "snorkel", "tread"] as const;
+/**
+ * Everything a figure can do. English and Japanese names are in `POSE_NAMES`. For `sit`, `recline` and `lie` 0 is the height of the seat.
+ * `lean` rests the forearms on a railing whose top is 0.63 of the figure's height above the ground and 0.16 of it in front.
+ */
+export const POSES = ["stand", "watch", "point", "phone", "cheer", "walk", "palm", "wrist", "lean", "sit", "recline", "lie", "swim", "snorkel", "tread"] as const;
 export type Pose = (typeof POSES)[number];
 
 export const POSE_NAMES: Record<Pose, readonly [english: string, japanese: string]> = {
@@ -16,12 +19,17 @@ export const POSE_NAMES: Record<Pose, readonly [english: string, japanese: strin
   walk: ["Walking", "歩く"],
   palm: ["Holding something out", "手のひらに載せる"],
   wrist: ["Looking at a watch", "腕時計を見る"],
+  lean: ["Leaning on a railing", "手すりにもたれる"],
   sit: ["Sitting", "座る"],
   recline: ["Leaning back in a seat", "席でくつろぐ"],
+  lie: ["Lying on a lounger", "寝椅子に寝そべる"],
   swim: ["Swimming", "泳ぐ"],
   snorkel: ["Snorkelling", "シュノーケリング"],
   tread: ["Treading water", "立ち泳ぎ"],
 };
+
+/** @internal Whether a pose rests on a seat, so that no skirt or long coat goes with it. */
+export const isSeated = (pose: Pose) => pose === "sit" || pose === "recline" || pose === "lie";
 
 export type Bones = Record<BoneName, Bone>;
 
@@ -46,6 +54,9 @@ const STEP = 0.38;
 const GROUND = 0.6;
 /** A foot lands less far in front than it leaves behind, because the heel can rise. */
 const BEHIND = 0.035;
+
+const ACROSS = new Vector3(1, 0, 0);
+const [first, second] = [new Vector3(), new Vector3()];
 
 type Turn = (bone: BoneName, x: number, y?: number, z?: number) => void;
 
@@ -130,7 +141,47 @@ function sit(turn: Turn, now: number, phase: number, back: boolean): number {
   return -0.475; // the seat of the trousers comes down to where the feet were
 }
 
-const [first, second] = [new Vector3(), new Vector3()];
+/** On the back, with the head up on a rest behind and the feet towards +z. 0 is the height of the lounger. */
+function lie(bones: Bones, turn: Turn, now: number, phase: number): number {
+  const breath = 0.012 * sin(now * 1.2);
+  turn("root", -PI / 2);
+  turn("spine05", 0.5);
+  turn("spine03", 0.08 + breath);
+  turn("head", 0.12 + 0.05 * sin(now * 0.17), 0.3 * sin(now * 0.11));
+  const bent = phase % 1 < 0.5 ? 1 : 0;
+  for (const { side, turn: out } of SIDES) {
+    const up = bent && out > 0 ? 0.85 + 0.05 * sin(now * 0.3) : 0.02;
+    turn(`upperleg01${side}`, -up, 0, out * -0.03);
+    turn(`lowerleg01${side}`, up * 1.75);
+    turn(`foot${side}`, up ? 0.62 : 0.4);
+    const behind = phase % 2 > 1.2;
+    const [upper, lower] = behind ? [[1, 0.55, 0.25], [-0.75, 0.6, -0.35]] : [[0.4, -1, 0.05], [-0.35, -1, 0.42]];
+    layLimb(bones, ARMS[out > 0 ? "L" : "R"], first.set(upper[0] * out, upper[1], upper[2]).normalize(), second.set(lower[0] * out, lower[1], lower[2]).normalize());
+  }
+  return 0.075 - ROOT[1];
+}
+
+/** Forearms on a railing, whose top is 0.63 of the figure's height above the ground, 0.16 in front of it. */
+function lean(bones: Bones, turn: Turn, now: number, phase: number) {
+  const sway = 0.012 * sin(now * 0.37);
+  const back = 0.07;
+  const drop = -0.012;
+  bones.root.position.set(ROOT[0] + sway, ROOT[1] + drop, ROOT[2] - back);
+  const cross = phase % 1 < 0.4 ? 0.05 : 0;
+  placeLeg(bones, "L", { ahead: back - 0.02, beside: 0.055, lift: 0, pitch: 0, turn: 0.12 }, sway, drop);
+  placeLeg(bones, "R", { ahead: back + 0.02 + cross, beside: -0.055, lift: 0, pitch: 0, turn: -0.12 }, sway, drop);
+  const tilt = 0.44 + 0.02 * sin(now * 0.9);
+  turn("spine05", tilt);
+  turn("spine01", 0.06);
+  turn("neck01", -0.2);
+  turn("head", -0.16 + 0.05 * sin(now * 0.21), 0.42 * sin(now * 0.13));
+  for (const side of ["L", "R"] as const) {
+    const out = side === "L" ? 1 : -1;
+    first.set(out * 0.3, -1, 0.62).normalize().applyAxisAngle(ACROSS, -tilt - 0.06);
+    second.set(out * -0.62, side === "L" ? 0.03 : 0.09, 0.62).normalize().applyAxisAngle(ACROSS, -tilt - 0.06);
+    layLimb(bones, ARMS[side], first, second);
+  }
+}
 
 function stand(bones: Bones, turn: Turn, now: number, sway: number) {
   for (const { side, turn: out } of SIDES) {
@@ -158,7 +209,7 @@ function cheer(turn: Turn, time: number, phase: number): number {
 
 /**
  * Bends a figure's bones into a pose at one moment. It returns how far the whole figure should be lifted, in parts of its height:
- * a little at each step, and down by the length of the legs for somebody who sits, so that 0 is then the height of the seat.
+ * a little at each step, and down for somebody who sits or lies, so that 0 is then the height of the seat.
  */
 export function applyPose(bones: Bones, pose: Pose, { time, phase, walked = 0 }: Moment): number {
   for (const bone of Object.values(bones)) bone.rotation.set(0, 0, 0);
@@ -169,6 +220,8 @@ export function applyPose(bones: Bones, pose: Pose, { time, phase, walked = 0 }:
   else if (pose === "tread") tread(turn, now);
   else if (pose === "walk") return walk(bones, turn, now, walked);
   else if (pose === "sit" || pose === "recline") return sit(turn, now, phase, pose === "recline");
+  else if (pose === "lie") return lie(bones, turn, now, phase);
+  else if (pose === "lean") lean(bones, turn, now, phase);
   else {
     stand(bones, turn, now, 0.022 * sin(now * 0.45));
     if (pose === "watch") turn("head", -0.18 + 0.05 * sin(now * 0.23), 0.32 * sin(now * 0.17));
@@ -189,10 +242,13 @@ export function applyPose(bones: Bones, pose: Pose, { time, phase, walked = 0 }:
       turn("head", -0.05 + 0.02 * sin(now * 0.23), 0.12 + 0.1 * sin(now * 0.11));
     }
     if (pose === "phone") {
-      for (const { side, turn: out } of SIDES) {
-        turn(`upperarm01${side}`, -1.35, out * 0.15, out * -0.32);
-        turn(`lowerarm01${side}`, -0.75, out * -0.5);
+      for (const side of ["L", "R"] as const) {
+        const [upper, lower] = GESTURES.film[side];
+        const out = side === "L" ? 1 : -1;
+        const drift = 0.03 * sin(now * 0.6);
+        layLimb(bones, ARMS[side], first.set(upper[0] * out, upper[1] + drift, upper[2]).normalize(), second.set(lower[0] * out, lower[1] + drift, lower[2]).normalize());
       }
+      turn("head", -0.06 + 0.02 * sin(now * 0.23), 0.06 * sin(now * 0.17));
     }
   }
   return 0;
