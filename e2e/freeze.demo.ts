@@ -25,8 +25,9 @@ test("one frame waits at a time while they move", async ({ page }) => {
 test("nothing is drawn while paused", async ({ page }) => {
   await page.goto("/standing/");
   await shows(page, "person");
-  await page.waitForTimeout(1500);
-  expect((await drew(page, 1200)).draws).toBe(0);
+  // on a slow machine the last picture of the start comes late; after it there must be no more
+  await expect.poll(async () => (await drew(page, 1200)).draws, { timeout: 20_000 }).toBe(0);
+  expect((await drew(page, 2500)).draws).toBe(0);
 });
 
 test("nothing is drawn out of sight", async ({ page }) => {
