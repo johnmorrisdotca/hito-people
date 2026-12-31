@@ -65,7 +65,11 @@ const lumps = (at: Stitch, small: number) =>
 const tied: Cut = { flow: "back", out: (at) => 0.0055 + 0.003 * top(at.y) + 0.0006 * sin(at.x * 420) };
 const falling: Cut = {
   flow: "fall",
-  out: (at) => 0.0095 + 0.004 * top(at.y) - 0.0045 * bump(at.x, PARTING, 0.004) * top(at.y),
+  out: (at) =>
+    0.0095 +
+    0.004 * top(at.y) -
+    0.0045 * bump(at.x, PARTING, 0.004) * top(at.y) * step(-0.04, 0, at.z) +
+    0.0011 * sin(atan2(at.x, at.z) * 23) * step(0.995, 0.97, at.y),
   line: (_, y, z) => (z < 0.03 && y < 0.93 ? -0.004 : 0),
 };
 
@@ -193,6 +197,8 @@ interface Hang {
 function curtain({ wardrobe, model: { bare, head }, colour, fine }: Hang, name: Haircut) {
   const upper = bone("spine01");
   const size = girth(bare, (point) => head[point] > 0.5 && bare.position[point * 3 + 1] > 0.9);
+  // the ears are inside the hair, which goes straight down past them
+  const sides = size(0.957).wide + 0.002;
   const end = name === "bob" ? 0.866 : name === "wavy" ? 0.8 : 0.775;
   const wave = name === "wavy" ? 1 : 0;
   const [rows, columns] = fine ? [22, 57] : [9, 21];
@@ -202,22 +208,28 @@ function curtain({ wardrobe, model: { bare, head }, colour, fine }: Hang, name: 
     false,
     (row, column, into) => {
       const down = row / (rows - 1);
-      const y = 0.972 + (end - 0.972) * down;
       const across = (column / (columns - 1) - 0.5) * 2;
+      // the crown at the back, lower beside the face
+      const from = 0.99 - 0.028 * step(0.45, 1, abs(across));
+      const y = from + (end - from) * down ** 1.15;
       const turn = PI + across * (2.08 - 0.3 * step(0.2, 0.8, down));
       const off =
-        0.004 +
-        0.012 * step(0, 0.3, down) * (1 - 0.75 * step(0.82, 1, abs(across)) * step(0.7, 0.35, down)) +
+        // it leaves the crown just above the cap, so that the two read as one head of hair
+        0.0105 +
+        0.0035 * top(y) -
+        0.008 * step(0.5, 1, abs(across)) * step(0.3, 0, down) +
+        0.0055 * step(0.05, 0.4, down) * (1 - 1.5 * step(0.82, 1, abs(across)) * step(0.7, 0.35, down)) +
         (name === "bob" ? 0.004 * bump(y, 0.89, 0.02) : 0) -
         0.009 * step(0.885, 0.83, y) +
         0.0013 * sin(turn * 23 + down * 3) +
         0.0008 * sin(turn * 51) +
         wave * 0.0042 * sin(down * 17 + turn * 5) * step(0.2, 0.5, down);
-      const [x, z] = around(size(max(0.93, y)), turn, off, 2.1);
+      const skull = size(max(0.93, y));
+      const [x, z] = around({ ...skull, wide: min(skull.wide, sides) }, turn, off, 2.1);
       into.copy(colour).multiplyScalar(0.98 - 0.16 * down);
       const loose = step(0.87, 0.78, y) * 0.75;
-      const back = step(0.89, 0.82, y) * 0.03 * max(0, -cos(turn));
-      const thin = max(step(0.8, 1.02, down), step(0.93, 1.02, abs(across)) * 0.8) * (fine ? 1 : 0);
+      const back = step(0.9, 0.845, y) * 0.04 * max(0, -cos(turn));
+      const thin = max(step(0.8, 1.02, down), step(0.93, 1.02, abs(across)) * 0.8, step(0.1, 0, down)) * (fine ? 1 : 0);
       return {
         x,
         y: y - 0.005 * abs(sin(turn * 9)) * step(0.9, 1, down),
@@ -244,8 +256,8 @@ function fringe({ wardrobe, model: { bare, head }, colour, fine }: Hang) {
     (row, column, into) => {
       const down = row / (rows - 1);
       const across = (column / (columns - 1) - 0.5) * 2;
-      const y = 0.987 - (0.0375 - 0.004 * abs(across)) * down;
-      const [x, z] = around(size(max(0.945, y)), across * 1.12, 0.0115 - 0.006 * down + 0.0008 * sin(across * 40), 2.1);
+      const y = 0.992 - (0.0425 - 0.004 * abs(across)) * down;
+      const [x, z] = around(size(max(0.945, y)), across * 1.12, 0.004 + 0.008 * step(0, 0.3, down) - 0.006 * down + 0.0008 * sin(across * 40), 2.1);
       into.copy(colour).multiplyScalar(0.95);
       return { x, y, z, weights: SKULL, grain: [across * 48, down * 5, 3, fine ? max(step(0.72, 1.05, down), step(0.9, 1.05, abs(across))) : 0] };
     },
