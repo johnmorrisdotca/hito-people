@@ -28,6 +28,8 @@ try {
   writeFileSync(
     join(project, "use.js"),
     `import { createCrowd, createDiver, createPerson, createVisitors } from ${JSON.stringify(about.name)};
+import { createKeepers } from ${JSON.stringify(`${about.name}/aliens`)};
+import { createRobots } from ${JSON.stringify(`${about.name}/robots`)};
 const one = await createPerson({ pose: "wrist", seed: 2 });
 one.update(1);
 const crowd = await createCrowd();
@@ -38,6 +40,11 @@ people.update(1);
 const diver = await createDiver();
 diver.swim(1);
 if (one.root.children.length !== 1 || crowd.size !== 1 || people.people.length !== 3 || !Number.isFinite(diver.mouth.x)) throw new Error("the people");
+const [keepers, robots] = [await createKeepers({ count: 1 }), createRobots({ count: 1 })];
+for (const beings of [keepers, robots]) {
+  beings.update(1, 0.1);
+  if (!beings.group.children.length) throw new Error("the aliens and robots");
+}
 `,
   );
   run(process.execPath, ["use.js"], project);

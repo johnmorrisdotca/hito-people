@@ -126,7 +126,7 @@ The head points along +x. `diver.mouth` is where bubbles come out. `diver.pose` 
 ## Aliens and robots / 宇宙人とロボット
 
 They have imports of their own and use nothing of the people. Both are drawn in code, stand with their feet at height 0 and look along +z.
-人とは別の読み込み口です。どちらもコードだけで描かれ、足もとは高さ0、+zの方向を向きます。
+人とは別に読み込みます。人の部品は使っていません。どちらもコードだけで描かれ、足もとは高さ0、顔は+zの向きです。
 
 ```js
 import { createKeepers } from '@johnmorrisdotca/hito-people/aliens';
@@ -146,6 +146,8 @@ robots.update(time, step);
 ```
 
 The Keepers glide on the edge of a mantle, blink, and hold a hand out to what comes near; then their skin lights up. The robots are three-legged herons, a glass cleaner, a feeder on a rail (`feed` is called with the place where food falls) and floor polishers. `asleep` adds herons that are switched off, at little cost.
+
+宇宙人のキーパーは、ひだのある裾で滑るように進み、まばたきをし、近づくものに手をさし出すと肌が光ります。ロボットは三本足のサギ、ガラス拭き、レールの上のえさやり係（えさが落ちる場所で `feed` が呼ばれます）、床みがきです。`asleep` を使うと、電源の切れたサギを軽い負荷で並べられます。
 
 ## Your own light / 独自の光
 

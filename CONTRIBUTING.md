@@ -25,6 +25,7 @@ Thank you for helping. Bug reports, ideas and pull requests are welcome in the [
 | `src/person.ts`, `src/crowd.ts` | one figure, and many who share their looks |
 | `src/bystanders.ts`, `src/sitters.ts` | what those in a crowd do while they stand about, sit or lean |
 | `src/uniforms.ts` | the designs of the uniforms, and the colours of the jobs |
+| `src/aliens`, `src/robots` | beings with imports of their own, so that they can move into packages of their own later: they may use `src/random.ts` and nothing else from outside their folder |
 | `src/visitors.ts`, `src/visitor.ts`, `src/behave.ts`, `src/feet.ts`, `src/floor.ts`, `src/figure.ts` | visitors: where they go, who they are, what they do, how they step, the floor, and how they are drawn |
 | `src/diver/` | the scuba diver |
 
