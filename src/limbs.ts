@@ -55,3 +55,53 @@ export function reach({ upperLength: a, lowerLength: b }: Limb, target: Vector3,
   first.copy(way).multiplyScalar(cosine).addScaledVector(side, sine);
   second.copy(way).multiplyScalar(far).addScaledVector(first, -a).normalize();
 }
+
+const HIP = JOINTS[BONES.indexOf("upperleg01.L")];
+/** How high the ankle is above the ground, for a flat foot. */
+const ANKLE = JOINTS[BONES.indexOf("foot.L")][1];
+const LEG = LEGS.L.upperLength + LEGS.L.lowerLength;
+const UP = new Vector3(0, 1, 0);
+const ACROSS = new Vector3(1, 0, 0);
+const target = new Vector3();
+const bend = new Vector3();
+const first = new Vector3();
+const second = new Vector3();
+const about = new Quaternion();
+
+/** Where a foot is, seen from the middle of the body, in parts of its height. */
+export interface Footing {
+  /** How far in front of the body. */
+  ahead: number;
+  /** How far to the figure's left. */
+  beside: number;
+  /** How far off the ground. */
+  lift: number;
+  /** Heel up is above 0, toes up is below 0. The foot turns about the ball or the heel, which stays on the ground. */
+  pitch: number;
+  /** Which way it points, against the body. */
+  turn?: number;
+}
+
+/** How far the hips can be above (or below) where they are at rest, so that a leg still reaches its foot. `sway` is how far they are to the left. */
+export function hipRoom(side: Side, { ahead, beside, lift, pitch }: Footing, sway: number): number {
+  const heel = Math.max(0, pitch);
+  const flat = Math.hypot(beside - outward(side) * HIP[0] - sway, ahead + 0.075 * (1 - Math.cos(heel)) + 0.03 * Math.sin(heel));
+  return ANKLE + lift + 0.075 * Math.sin(heel) + Math.sqrt(Math.max(0.05, (LEG * 0.997) ** 2 - flat * flat)) - HIP[1];
+}
+
+/** Bends a leg so that its foot is where it should be. `drop` is how far the hips are above where they are at rest. */
+export function placeLeg(bones: Bones, side: Side, { ahead, beside, lift, pitch, turn = 0 }: Footing, sway: number, drop: number) {
+  const heel = Math.max(0, pitch);
+  const high = ANKLE + lift + 0.075 * Math.sin(heel) + 0.02 * Math.max(0, -pitch);
+  target.set(beside - outward(side) * HIP[0] - sway, high - HIP[1] - drop, ahead + 0.075 * (1 - Math.cos(heel)) + 0.03 * Math.sin(heel));
+  bend.set(Math.sin(turn) + outward(side) * 0.12, 0, Math.cos(turn));
+  reach(LEGS[side], target, bend, first, second);
+  layLimb(bones, LEGS[side], first, second);
+  // the sole keeps its own angle to the ground
+  bones[`foot.${side}`].quaternion
+    .copy(bones[`upperleg01.${side}`].quaternion)
+    .multiply(bones[`lowerleg01.${side}`].quaternion)
+    .invert()
+    .multiply(about.setFromAxisAngle(UP, turn))
+    .multiply(about.setFromAxisAngle(ACROSS, pitch));
+}

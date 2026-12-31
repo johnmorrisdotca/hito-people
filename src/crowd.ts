@@ -1,5 +1,5 @@
 import { Group } from "three";
-import type { BufferGeometry, Material, Mesh, SkinnedMesh } from "three";
+import type { Bone, BufferGeometry, Material, Mesh, SkinnedMesh } from "three";
 import { type Body, loadBody } from "./body.ts";
 import { addPhone, type Shade } from "./gear.ts";
 import { dress, type Outfit } from "./looks.ts";
@@ -23,6 +23,8 @@ export interface Someone {
   pace?: number;
   /** Close to the camera, so drawn with every detail. */
   near?: boolean;
+  /** Called after every movement with the bone of the hand that holds something: the left for `wrist`, the right for all else. */
+  hand?: (bone: Bone) => void;
 }
 
 export interface CrowdOptions {
@@ -105,6 +107,9 @@ export class Crowd {
       member.root.position.z = member.z + (member.to[1] - member.z) * part;
     }
     member.body.position.y = applyPose(member.bones, member.pose, { time, phase: member.phase, walked: member.gone / member.size }) * member.size;
+    if (!member.hand) return;
+    member.root.updateWorldMatrix(true, true);
+    member.hand(member.bones[member.pose === "wrist" ? "wrist.L" : "wrist.R"]);
   }
 
   /** Moves everybody. `time` is in seconds since the start, `step` in seconds since the last call. */

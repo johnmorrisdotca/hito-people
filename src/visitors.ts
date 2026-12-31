@@ -5,7 +5,7 @@ import { Feet, mix, smooth, turnBetween, type Walker } from "./feet.ts";
 import { alongGlass, type Floor, isClear, isFree, nearestGlass, type Spot, type Walkway } from "./floor.ts";
 import { addPhone, type Shade } from "./gear.ts";
 import { type ArmShape, GESTURES, type Gesture, HANG } from "./gestures.ts";
-import { ARMS, LEGS, layLimb, outward, reach, type Side, SIDES } from "./limbs.ts";
+import { ARMS, type Footing, hipRoom, layLimb, outward, placeLeg, reach, type Side, SIDES } from "./limbs.ts";
 import { dress, type Outfit } from "./looks.ts";
 import { materialFor, onBones } from "./person.ts";
 import type { Bones } from "./poses.ts";
@@ -41,13 +41,16 @@ export interface VisitorOptions extends Floor {
   shade?: Shade;
 }
 
-/** One visitor, for a camera that steps round people. All in your scene's units. */
+/** One visitor, for a camera that steps round people. */
 export interface Visitor {
+  /** Where they are in your scene. */
   readonly root: Group;
+  /** Where they are on the floor, in metres, before `place`. */
   readonly x: number;
   readonly z: number;
+  /** In metres. */
   readonly height: number;
-  /** How much floor they take up. */
+  /** How much floor they take up, in your scene's units. */
   readonly radius: number;
   /** Set it to leave somebody out of the picture, for example when they are right in front of the camera. They walk on meanwhile. */
   hidden: boolean;
@@ -83,13 +86,9 @@ const snapshot = (): Snapshot => {
   return { x: 0, z: 0, heading: 0, hip: 0, sway: 0, yaw: 0, pitch: 0, gesture: 1, feet: { L: foot(), R: foot() } };
 };
 
-const HIP = JOINTS[BONES.indexOf("upperleg01.L")];
-const ANKLE = JOINTS[BONES.indexOf("foot.L")][1];
 const ROOT = JOINTS[BONES.indexOf("root")];
 const SHOULDER = JOINTS[BONES.indexOf("upperarm01.L")];
-const LEG = LEGS.L.upperLength + LEGS.L.lowerLength;
 const UP = new Vector3(0, 1, 0);
-const ACROSS = new Vector3(1, 0, 0);
 
 class Someone implements Visitor, Walker {
   readonly root = new Group();
@@ -150,7 +149,6 @@ class Someone implements Visitor, Walker {
     this.feet = new Feet(this);
   }
 
-  // Seen from outside, in the scene's units.
   get height() {
     return this.tall;
   }
@@ -179,8 +177,8 @@ class Someone implements Visitor, Walker {
   }
 }
 
-const [target, bend, first, second, other] = [new Vector3(), new Vector3(), new Vector3(), new Vector3(), new Vector3()];
-const [turnA, turnB, turnC] = [new Quaternion(), new Quaternion(), new Quaternion()];
+const [bend, first, second, other] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+const [turnA, turnB] = [new Quaternion(), new Quaternion()];
 
 /** Visitors who stroll through a hall, stop at the glass, follow the animals with their eyes, point, film, talk and walk on. */
 export class Visitors {
@@ -515,15 +513,15 @@ export class Visitors {
     const over = walking || lifted ? lifted * 0.014 : one.lean * 0.024;
     one.sway += (over - one.sway) * min(1, TICK * (walking ? 7 : 2.2));
     // The hips ride as high as the legs allow.
-    let high = HIP[1] - 0.006;
-    for (const side of SIDES) {
-      const foot = one.feet[side];
-      const from = outward(side) * HIP[0] + one.sway;
-      const flat = hypot((foot.x - one.x) / one.tall - cos(one.heading) * from, (foot.z - one.z) / one.tall + sin(one.heading) * from);
-      const heel = foot.pitch > 0 ? sin(foot.pitch) * 0.075 : 0;
-      high = min(high, ANKLE + heel + foot.lift / one.tall + Math.sqrt(max(0.05, (LEG * 0.997) ** 2 - flat * flat)));
-    }
-    one.hip = one.hip ? one.hip + (high - one.hip) * min(1, TICK * 16) : high;
+    let high = -0.006;
+    for (const side of SIDES) high = min(high, hipRoom(side, this.footing(one, side), one.sway));
+    one.hip += (max(-0.07, high) - one.hip) * min(1, TICK * 16);
+  }
+
+  private footing({ feet, x, z, tall, heading }: Someone, side: Side): Footing {
+    const foot = feet[side];
+    const [offX, offZ] = [(foot.x - x) / tall, (foot.z - z) / tall];
+    return { ahead: offX * sin(heading) + offZ * cos(heading), beside: offX * cos(heading) - offZ * sin(heading), lift: foot.lift / tall, pitch: foot.pitch };
   }
 
   /** Moves everybody on to `time`, in seconds. */
@@ -565,30 +563,16 @@ export class Visitors {
     one.root.position.set(placed.x, placed.y ?? 0, placed.z);
     one.root.rotation.y = heading + (placed.turn ?? 0);
     const sway = at("sway");
-    const drop = at("hip") - HIP[1];
+    const drop = at("hip");
     bones.root.position.set(ROOT[0] + sway, ROOT[1] + drop, ROOT[2]);
 
     let stepping = 0;
     for (const side of SIDES) {
       const [a, b] = [last.feet[side], now.feet[side]];
       const [offX, offZ] = [(mix(a.x, b.x, part) - x) / tall, (mix(a.z, b.z, part) - z) / tall];
-      const pitch = mix(a.pitch, b.pitch, part);
-      const turn = turnBetween(heading, a.heading + turnBetween(a.heading, b.heading) * part);
-      const heel = max(0, pitch);
-      const ahead = offX * sin(heading) + offZ * cos(heading) + 0.075 * (1 - cos(heel)) + 0.03 * sin(heel);
-      const beside = offX * cos(heading) - offZ * sin(heading);
-      const high = ANKLE + mix(a.lift, b.lift, part) / tall + 0.075 * sin(heel) + 0.02 * max(0, -pitch);
+      const ahead = offX * sin(heading) + offZ * cos(heading);
       stepping += outward(side) * ahead;
-      const hip = outward(side) * HIP[0] + sway;
-      target.set(beside - hip, high - (HIP[1] + drop), ahead);
-      bend.set(sin(turn) + outward(side) * 0.12, 0, cos(turn));
-      reach(LEGS[side], target, bend, first, second);
-      layLimb(bones, LEGS[side], first, second);
-      // the sole keeps its own angle to the ground
-      turnA.copy(bones[`upperleg01.${side}`].quaternion).multiply(bones[`lowerleg01.${side}`].quaternion).invert();
-      turnB.setFromAxisAngle(UP, turn);
-      turnC.setFromAxisAngle(ACROSS, pitch);
-      bones[`foot.${side}`].quaternion.copy(turnA).multiply(turnB).multiply(turnC);
+      placeLeg(bones, side, { ahead, beside: offX * cos(heading) - offZ * sin(heading), lift: mix(a.lift, b.lift, part) / tall, pitch: mix(a.pitch, b.pitch, part), turn: turnBetween(heading, a.heading + turnBetween(a.heading, b.heading) * part) }, sway, drop);
     }
 
     const breath = sin(time * 1.5 + one.phase);
