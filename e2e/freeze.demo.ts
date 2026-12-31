@@ -51,7 +51,8 @@ test("changing scenes frees what they took", async ({ page }) => {
     for (const [card, scene] of [["scuba-diver", "diver"], ["swimmers", "swimmers"], ["moving-walkway", "belt"], ["cheering-crowd", "crowd"], ["standing", "person"]] as const) {
       await page.locator(`#cards [data-value="${card}"]`).click();
       await shows(page, scene);
-      await page.waitForTimeout(600);
+      // draws the scene now, however slow the machine, so that all it holds is counted
+      await page.locator("#scene").evaluate((people) => (people as HTMLElement & { picture(): string }).picture());
     }
     const counts = await readCounts(page);
     return { objects: gpuObjects(counts), contexts: counts.contexts };
