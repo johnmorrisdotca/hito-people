@@ -27,8 +27,8 @@ importers:
         specifier: 2.6.10
         version: 2.6.10
       '@johnmorrisdotca/kazoku-ui':
-        specifier: ^2.8.1
-        version: 2.8.1(esbuild@0.28.2)(marked@18.4.4)(pagefind@1.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.186.1)(typescript@5.9.3)
+        specifier: ^2.9.0
+        version: 2.9.0(esbuild@0.28.2)(marked@18.4.4)(pagefind@1.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.186.1)(typescript@5.9.3)
       '@playwright/test':
         specifier: 1.64.0
         version: 1.64.0
@@ -553,8 +553,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@johnmorrisdotca/kazoku-ui@2.8.1':
-    resolution: {integrity: sha512-eNpev99tJcLJa4FRtPYtW/Db09/MTJoowwC9CPaS+oFVHMblh8mgiB/uvoMdcDbVgW6C4gRXXWnEVqsQ59aC/Q==}
+  '@johnmorrisdotca/kazoku-ui@2.9.0':
+    resolution: {integrity: sha512-bXGaq2AzXHCLrMk+4tLPdWTgugjN31W/q1vB3uxVCVyhACaMTLz113YXryuHhzvWkaNWvrgpPjpHs5enV1uHYQ==}
     engines: {node: '>=22'}
     hasBin: true
     peerDependencies:
@@ -1807,7 +1807,7 @@ snapshots:
   '@img/sharp-win32-x64@0.35.6':
     optional: true
 
-  '@johnmorrisdotca/kazoku-ui@2.8.1(esbuild@0.28.2)(marked@18.4.4)(pagefind@1.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.186.1)(typescript@5.9.3)':
+  '@johnmorrisdotca/kazoku-ui@2.9.0(esbuild@0.28.2)(marked@18.4.4)(pagefind@1.6.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.186.1)(typescript@5.9.3)':
     dependencies:
       '@johnmorrisdotca/ludishtein': 1.4.1
     optionalDependencies:
