@@ -15,7 +15,8 @@ const sound = (shape: BufferGeometry) => {
 const wide = (shape: BufferGeometry, from: number, to: number) => {
   const place = shape.getAttribute("position");
   let most = 0;
-  for (let i = 0; i < place.count; i++) if (place.getY(i) > from && place.getY(i) < to && Math.abs(place.getX(i)) < 0.16) most = Math.max(most, Math.abs(place.getX(i)));
+  for (let i = 0; i < place.count; i++)
+    if (place.getY(i) > from && place.getY(i) < to && Math.abs(place.getX(i)) < 0.16) most = Math.max(most, Math.abs(place.getX(i)));
   return most;
 };
 

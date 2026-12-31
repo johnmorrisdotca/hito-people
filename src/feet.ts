@@ -78,7 +78,7 @@ export class Feet {
         foot.part = min(1, foot.part + step / this.long);
         const left = (1 - foot.part) * this.long;
         const [homeX, homeZ] = this.home(body, side, 0);
-        const lead = walking ? stride * 0.5 / speed : 0;
+        const lead = walking ? (stride * 0.5) / speed : 0;
         const [toX, toZ] = [homeX + vx * (left + lead), homeZ + vz * (left + lead)];
         const part = smooth(foot.part);
         foot.x = mix(foot.fromX, toX, part);

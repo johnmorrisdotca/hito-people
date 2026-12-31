@@ -27,7 +27,16 @@ test("the same seed gives the same Keepers, who stand on the floor", async () =>
 });
 
 test("every one of them moves and stays whole, whatever it does", async () => {
-  const places = KEEPER_DOES.map((does, i): KeeperPlace => ({ at: [i, 0, 0], turn: 0, does, to: does === "glide" ? [i, 0, 3] : undefined, tends: does === "tend" ? [i, 1.2, 0.6] : undefined, seed: i + 1 }));
+  const places = KEEPER_DOES.map(
+    (does, i): KeeperPlace => ({
+      at: [i, 0, 0],
+      turn: 0,
+      does,
+      to: does === "glide" ? [i, 0, 3] : undefined,
+      tends: does === "tend" ? [i, 1.2, 0.6] : undefined,
+      seed: i + 1,
+    }),
+  );
   const eyes = vi.fn(() => new Vector3(2, 1.7, 1));
   const group = await createKeepers({ places, look: eyes });
   const before = pose(group.group);

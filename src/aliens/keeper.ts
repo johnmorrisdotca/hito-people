@@ -4,11 +4,50 @@ import { type Look, type Shade, seen } from "./look.ts";
 import { clamp, type P3, ramp } from "./shape.ts";
 import { eyeMaterial, type KeeperLook, skin } from "./skin.ts";
 
-/** How tall a Keeper is unless you say otherwise, in metres. */
+/**
+ * How tall a Keeper is unless you say otherwise, in metres.
+ *
+ * @example
+ * ```ts
+ * import { KEEPER_HEIGHT } from "@johnmorrisdotca/hito-people/aliens";
+ *
+ * console.log(KEEPER_HEIGHT);
+ * ```
+ */
 export const KEEPER_HEIGHT = 2.35;
+/**
+ * What a Keeper can do where it stands.
+ *
+ * @example
+ * ```ts
+ * import { KEEPER_DOES } from "@johnmorrisdotca/hito-people/aliens";
+ *
+ * console.log(KEEPER_DOES.join(", "));
+ * ```
+ */
 export const KEEPER_DOES = ["watch", "reach", "tend", "glide", "still"] as const;
-/** Watches quietly, holds a hand out to what comes near, works on something, glides there and back, or only stands. */
+/**
+ * Watches quietly, holds a hand out to what comes near, works on something, glides there and back, or only stands.
+ *
+ * @example
+ * ```ts
+ * import { type KeeperDoes } from "@johnmorrisdotca/hito-people/aliens";
+ *
+ * const does: KeeperDoes = "reach";
+ * console.log(does);
+ * ```
+ */
 export type KeeperDoes = (typeof KEEPER_DOES)[number];
+/**
+ * The name of everything a Keeper does, in English and Japanese.
+ *
+ * @example
+ * ```ts
+ * import { KEEPER_DOES_NAMES } from "@johnmorrisdotca/hito-people/aliens";
+ *
+ * console.log(KEEPER_DOES_NAMES.glide[0]);
+ * ```
+ */
 export const KEEPER_DOES_NAMES: Record<KeeperDoes, readonly [english: string, japanese: string]> = {
   watch: ["Watching", "見守る"],
   reach: ["Reaching out", "手をのばす"],
@@ -17,7 +56,18 @@ export const KEEPER_DOES_NAMES: Record<KeeperDoes, readonly [english: string, ja
   still: ["Standing still", "たたずむ"],
 };
 
-/** Where one Keeper stands and what it does there. */
+/**
+ * Where one Keeper stands and what it does there.
+ *
+ * @example
+ * ```ts
+ * import { createKeepers, type KeeperPlace } from "@johnmorrisdotca/hito-people/aliens";
+ *
+ * const place: KeeperPlace = { at: [0, 0, -2], turn: 0, does: "glide", to: [3, 0, -2] };
+ * const { group } = await createKeepers({ places: [place] });
+ * console.log(group.children.length);
+ * ```
+ */
 export interface KeeperPlace extends KeeperLook {
   at: P3;
   /** Which way it faces, in radians; 0 looks along +z. */
@@ -98,12 +148,15 @@ export class Keeper {
     this.group.add(mesh);
     root.updateMatrixWorld(true);
     const lid = new THREE.SphereGeometry(R_EYE + 0.0022, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5),
-      lidM = shade(new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color(o.dark ?? "#1d2342").lerp(new THREE.Color(o.pale ?? "#b9a6bd"), 0.3),
-        roughness: 0.35,
-        clearcoat: 0.8,
-        side: THREE.DoubleSide,
-      }), { key: "hito-keeper-lid" }),
+      lidM = shade(
+        new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(o.dark ?? "#1d2342").lerp(new THREE.Color(o.pale ?? "#b9a6bd"), 0.3),
+          roughness: 0.35,
+          clearcoat: 0.8,
+          side: THREE.DoubleSide,
+        }),
+        { key: "hito-keeper-lid" },
+      ),
       eyeM = shade(eyeMaterial(), { key: "hito-keeper-eye" });
     this.materials.push(m, lidM, eyeM);
     for (const s of [1, -1]) {

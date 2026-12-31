@@ -1,6 +1,17 @@
 import * as THREE from "three";
 import { NOISE } from "./noise.ts";
 
+/**
+ * The colours of a Keeper.
+ *
+ * @example
+ * ```ts
+ * import { type KeeperLook } from "@johnmorrisdotca/hito-people/aliens";
+ *
+ * const look: KeeperLook = { dark: "#1f4a52", glow: "#8dffc8" };
+ * console.log(look.glow);
+ * ```
+ */
 export interface KeeperLook {
   /** The colour of the back, and of the front. */
   dark?: string;

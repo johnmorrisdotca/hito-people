@@ -1,21 +1,39 @@
 {
   "name": "@johnmorrisdotca/hito-people",
   "version": "0.1.0",
-  "description": "Hito People 人: moving 3D people for three.js. Visitors who stroll, look, point and film, crowds, swimmers, snorkellers and scuba divers.",
+  "description": "Hito People 人 — moving 3D people for three.js: visitors, crowds, swimmers and scuba divers of every age, with faces, clothes and habits of their own. One tag for any page.",
   "keywords": [
     "people",
-    "crowd",
     "characters",
+    "3d-people",
+    "crowd",
+    "crowd-simulation",
+    "pedestrians",
+    "visitors",
     "swimmers",
     "scuba-diver",
+    "aliens",
+    "robots",
     "threejs",
+    "three",
     "webgl",
+    "3d",
     "3d-models",
+    "procedural",
     "animation",
+    "web-component",
+    "react",
+    "vue",
+    "svelte",
+    "angular",
     "typescript",
     "人",
+    "人物",
     "群衆",
-    "3Dモデル"
+    "来館者",
+    "ダイバー",
+    "3Dモデル",
+    "アニメーション"
   ],
   "homepage": "https://johnmorrisdotca.github.io/hito-people/",
   "repository": {
@@ -28,7 +46,10 @@
   "author": "John Morris",
   "license": "MIT",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/element.js",
+    "./src/element.ts"
+  ],
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -47,6 +68,21 @@
       "types": "./dist/robots/index.d.ts",
       "import": "./dist/robots/index.js",
       "default": "./dist/robots/index.js"
+    },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "import": "./dist/element.js",
+      "default": "./dist/element.js"
+    },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "import": "./dist/react.js",
+      "default": "./dist/react.js"
+    },
+    "./embed": {
+      "types": "./dist/embed.d.ts",
+      "import": "./dist/embed.js",
+      "default": "./dist/embed.js"
     },
     "./package.json": "./package.json"
   },
@@ -70,17 +106,28 @@
     "test:coverage": "vitest run --coverage",
     "test:package": "pnpm build && node scripts/check-package.ts",
     "test:demo": "pnpm site && playwright test",
-    "test:usage": "pnpm build && node scripts/check-usage.ts",
+    "test:usage": "pnpm site && node scripts/check-usage.ts",
     "test:freeze": "pnpm site && playwright test freeze",
     "check:lines": "node scripts/check-max-lines.mjs",
     "check:static": "pnpm lint && pnpm check:lines && pnpm typecheck && pnpm test:package",
-    "check": "pnpm check:static && pnpm test:coverage",
+    "check": "pnpm check:static && pnpm test:coverage && pnpm docs:check && kazoku-family-readme --check && pnpm check:wording",
     "verify": "pnpm check && pnpm test:demo",
     "dev": "vite",
-    "site": "vite build",
-    "prepublishOnly": "pnpm check"
+    "site": "pnpm build && node scripts/site.ts",
+    "prepublishOnly": "pnpm check",
+    "preview": "node scripts/serve.mjs 8525",
+    "check:standard": "node scripts/check-standard.mjs",
+    "check:readme": "vitest run test/readme.test.ts",
+    "check:wording": "kazoku-wording",
+    "family:readme": "kazoku-family-readme",
+    "docs:check": "kazoku-docs-site check",
+    "docs:site": "pnpm site",
+    "size": "kazoku-docs-site size",
+    "cards": "pnpm build && node scripts/site.ts --no-docs && node scripts/cards.mjs",
+    "pictures": "pnpm site && node scripts/readme-pictures.mjs"
   },
   "peerDependencies": {
+    "react": ">=18",
     "three": ">=0.170.0"
   },
   "publishConfig": {
@@ -88,16 +135,45 @@
   },
   "packageManager": "pnpm@10.34.10",
   "devDependencies": {
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
     "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "2.6.10",
-    "@johnmorrisdotca/kazoku-ui": "^2.7.0",
+    "@johnmorrisdotca/kazoku-ui": "^2.8.1",
     "@playwright/test": "1.64.0",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/three": "0.186.0",
+    "@vitejs/plugin-vue": "^6.1.2",
     "@vitest/coverage-v8": "5.1.2",
+    "esbuild": "^0.28.2",
+    "marked": "^18.4.4",
+    "pagefind": "^1.6.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rxjs": "^7.8.2",
+    "sharp": "^0.35.6",
+    "svelte": "^5.63.0",
     "three": "0.186.1",
     "typescript": "^5.9.3",
     "vite": "^8.4.6",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "vue": "^3.5.48",
+    "webpack": "^5.114.3"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "family": {
+    "ownButtons": {
+      ".cards button": "a card in the grid of people, with its picture",
+      ".cards button[aria-pressed=\"true\"]": "the chosen card"
+    }
   }
 }

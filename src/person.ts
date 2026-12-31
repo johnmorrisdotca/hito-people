@@ -1,15 +1,40 @@
 import type { BufferGeometry, Material, Mesh } from "three";
-import { BackSide, Bone, DoubleSide, Group, Matrix4, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Skeleton, SkinnedMesh, Sphere, Vector3 } from "three";
+import {
+  BackSide,
+  Bone,
+  DoubleSide,
+  Group,
+  Matrix4,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  Skeleton,
+  SkinnedMesh,
+  Sphere,
+  Vector3,
+} from "three";
 import { type Body, loadBody } from "./body.ts";
 import { moveFace } from "./face-moves.ts";
 import { addPhone, addSnorkelGear, type Shade, swimRing } from "./gear.ts";
-import { dress, type Look, type Outfit } from "./looks.ts";
-import { applyPose, type Bones, isSeated, type Pose } from "./poses.ts";
+import { dress, type Look } from "./looks.ts";
+import type { Outfit, Pose } from "./names.ts";
+import { applyPose, type Bones, isSeated } from "./poses.ts";
 import { type Random, seeded } from "./random.ts";
 import { BONES, FACE_BONES, JAW, JOINTS, PARENTS } from "./rig.ts";
 import { Sitter } from "./sitters.ts";
 import { finely } from "./surface.ts";
 
+/**
+ * What `createPerson` can be told. Everything has a default.
+ *
+ * @example
+ * ```ts
+ * import { createPerson, type PersonOptions } from "@johnmorrisdotca/hito-people";
+ *
+ * const options: PersonOptions = { pose: "snorkel", outfit: "wetsuit", gear: true };
+ * console.log((await createPerson(options)).height);
+ * ```
+ */
 export interface PersonOptions extends Partial<Look> {
   pose?: Pose;
   /** In the units of your scene; metres unless you choose otherwise. */
@@ -84,11 +109,43 @@ export function onBones(geometry: BufferGeometry, material: Material, joined?: J
 /** @internal */
 export function materialFor(outfit: Outfit, shade: Shade = plain): Material {
   if (outfit === "silhouette") return new MeshBasicMaterial({ color: "#03060a", side: DoubleSide });
-  if (outfit === "everyday" || outfit === "uniform") return finely(shade(new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, shadowSide: BackSide, roughness: 0.82, envMapIntensity: 0.9 }), { key: "hito-person" }));
-  return finely(shade(new MeshPhysicalMaterial({ vertexColors: true, side: DoubleSide, shadowSide: BackSide, roughness: 0.55, envMapIntensity: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.4 }), { key: "hito-wet-person" }));
+  if (outfit === "everyday" || outfit === "uniform")
+    return finely(
+      shade(new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, shadowSide: BackSide, roughness: 0.82, envMapIntensity: 0.9 }), {
+        key: "hito-person",
+      }),
+    );
+  return finely(
+    shade(
+      new MeshPhysicalMaterial({
+        vertexColors: true,
+        side: DoubleSide,
+        shadowSide: BackSide,
+        roughness: 0.55,
+        envMapIntensity: 0.6,
+        clearcoat: 0.25,
+        clearcoatRoughness: 0.4,
+      }),
+      { key: "hito-wet-person" },
+    ),
+  );
 }
 
-/** One figure. Put `root` in your scene, and call `update` with the time for every picture. */
+/**
+ * One figure. Put `root` in your scene, and call `update` with the time for every picture.
+ *
+ * @param shape - The figure, from `loadBody`.
+ * @param options - What the person does, wears and looks like.
+ *
+ * @example
+ * ```ts
+ * import { loadBody, Person } from "@johnmorrisdotca/hito-people";
+ *
+ * const person = new Person(await loadBody(), { pose: "lean" });
+ * person.update(1);
+ * console.log(person.root.name);
+ * ```
+ */
 export class Person {
   readonly root = new Group();
   readonly bones: Bones;
@@ -141,5 +198,19 @@ export class Person {
   }
 }
 
-/** Loads the figure and makes one person. */
+/**
+ * Loads the figure and makes one person who does one thing.
+ *
+ * @param options - What the person does, wears and looks like.
+ * @returns The person. Add `root` to a scene.
+ *
+ * @example
+ * ```ts
+ * import { createPerson } from "@johnmorrisdotca/hito-people";
+ *
+ * const person = await createPerson({ pose: "walk", clothes: "hoodie", seed: 7 });
+ * person.update(0.5);
+ * console.log(person.height);
+ * ```
+ */
 export const createPerson = async (options?: PersonOptions): Promise<Person> => new Person(await loadBody(), options);

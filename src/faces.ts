@@ -1,3 +1,4 @@
+import type { Age } from "./names.ts";
 import type { Random } from "./random.ts";
 
 const { min, max, abs, exp, hypot, sign } = Math;
@@ -6,10 +7,6 @@ const step = (from: number, to: number, value: number) => {
   return part * part * (3 - 2 * part);
 };
 const bump = (value: number, middle: number, wide: number) => exp(-(((value - middle) / wide) ** 2));
-
-/** How old somebody looks. */
-export const AGES = ["child", "adult", "elder"] as const;
-export type Age = (typeof AGES)[number];
 
 /** Where the mesh has its eyes, for the figure's own left. */
 const EYE = [0.0195, 0.9275, 0.0752] as const;
@@ -44,8 +41,24 @@ export function someFace(age: Age, woman: boolean, random: Random): Face {
   // most are near the middle, a few are not
   const some = () => random() + random() - 1;
   return {
-    age, woman, wide: some(), jaw: some() + (woman ? -0.7 : 0.6), chin: some() + (woman ? -0.3 : 0.35), cheeks: some(), nose: some(), noseWide: some(), bridge: some(), lips: some() + (woman ? 0.45 : -0.1),
-    mouth: some(), eyes: some() + (woman ? 0.45 : 0), apart: some(), slant: some(), brow: some() + (woman ? 0.3 : -0.4), ears: some(), smile: max(-0.15, 0.3 + 0.5 * some()), awake: 1 + 0.12 * some() - (age === "elder" ? 0.1 : 0),
+    age,
+    woman,
+    wide: some(),
+    jaw: some() + (woman ? -0.7 : 0.6),
+    chin: some() + (woman ? -0.3 : 0.35),
+    cheeks: some(),
+    nose: some(),
+    noseWide: some(),
+    bridge: some(),
+    lips: some() + (woman ? 0.45 : -0.1),
+    mouth: some(),
+    eyes: some() + (woman ? 0.45 : 0),
+    apart: some(),
+    slant: some(),
+    brow: some() + (woman ? 0.3 : -0.4),
+    ears: some(),
+    smile: max(-0.15, 0.3 + 0.5 * some()),
+    awake: 1 + 0.12 * some() - (age === "elder" ? 0.1 : 0),
   };
 }
 

@@ -1,4 +1,15 @@
-import { BufferAttribute, BufferGeometry, DynamicDrawUsage, ExtrudeGeometry, Float32BufferAttribute, type Material, MathUtils, Mesh, Shape, Vector3 } from "three";
+import {
+  BufferAttribute,
+  BufferGeometry,
+  DynamicDrawUsage,
+  ExtrudeGeometry,
+  Float32BufferAttribute,
+  type Material,
+  MathUtils,
+  Mesh,
+  Shape,
+  Vector3,
+} from "three";
 
 const { sin, cos, abs, min, PI } = Math;
 const { clamp, lerp, smoothstep } = MathUtils;
@@ -12,7 +23,11 @@ export function box(width: number, height: number, depth: number, corner: number
   shape.absarc(-x, -y, corner, PI, PI * 1.5);
   shape.absarc(x, -y, corner, PI * 1.5, PI * 2);
   const bevel = min(corner, depth / 2) * 0.6;
-  return new ExtrudeGeometry(shape, { depth: depth - bevel * 2, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 8 }).translate(0, 0, bevel - depth / 2);
+  return new ExtrudeGeometry(shape, { depth: depth - bevel * 2, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 3, curveSegments: 8 }).translate(
+    0,
+    0,
+    bevel - depth / 2,
+  );
 }
 
 /** Bends a flat shape round a head or a waist. */
@@ -43,7 +58,8 @@ export class Hose {
       }
     }
     const shape = new BufferGeometry();
-    for (const name of ["position", "normal"]) shape.setAttribute(name, new BufferAttribute(new Float32Array((RINGS + 1) * SIDES * 3), 3).setUsage(DynamicDrawUsage));
+    for (const name of ["position", "normal"])
+      shape.setAttribute(name, new BufferAttribute(new Float32Array((RINGS + 1) * SIDES * 3), 3).setUsage(DynamicDrawUsage));
     shape.setIndex(index);
     this.mesh = new Mesh(shape, material);
     this.mesh.frustumCulled = false;
@@ -56,8 +72,18 @@ export class Hose {
     for (let ring = 0; ring <= RINGS; ring++) {
       const part = ring / RINGS;
       const rest = 1 - part;
-      at.set(0, 0, 0).addScaledVector(a, rest ** 3).addScaledVector(b, 3 * rest * rest * part).addScaledVector(c, 3 * rest * part * part).addScaledVector(d, part ** 3);
-      along.set(0, 0, 0).addScaledVector(a, -rest * rest).addScaledVector(b, rest * rest - 2 * rest * part).addScaledVector(c, 2 * rest * part - part * part).addScaledVector(d, part * part).normalize();
+      at.set(0, 0, 0)
+        .addScaledVector(a, rest ** 3)
+        .addScaledVector(b, 3 * rest * rest * part)
+        .addScaledVector(c, 3 * rest * part * part)
+        .addScaledVector(d, part ** 3);
+      along
+        .set(0, 0, 0)
+        .addScaledVector(a, -rest * rest)
+        .addScaledVector(b, rest * rest - 2 * rest * part)
+        .addScaledVector(c, 2 * rest * part - part * part)
+        .addScaledVector(d, part * part)
+        .normalize();
       across.crossVectors(along, ASKEW).normalize();
       over.crossVectors(along, across);
       for (let side = 0; side < SIDES; side++) {

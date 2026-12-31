@@ -7,8 +7,20 @@ const HALL: VisitorOptions = {
   count: 9,
   seed: 5,
   outfit: "silhouette",
-  areas: [[[-6, 0], [6, 0], [6, 5], [-6, 5]]],
-  glass: [[[-6, -0.3], [6, -0.3]]],
+  areas: [
+    [
+      [-6, 0],
+      [6, 0],
+      [6, 5],
+      [-6, 5],
+    ],
+  ],
+  glass: [
+    [
+      [-6, -0.3],
+      [6, -0.3],
+    ],
+  ],
 };
 const STEP = 1 / 30;
 /** Lets them live for a while, and calls `look` at every step. */
@@ -59,7 +71,18 @@ describe("visitors in a hall", () => {
   });
 
   test("come in and leave by the doors, and ride the walkway", async () => {
-    const people = await createVisitors({ ...HALL, count: 12, seed: 2, near: false, shadows: true, doors: [[-6.5, 4], [6.5, 4]], walkways: [{ from: [-5, 4.4], to: [5, 4.4], speed: 0.6 }] });
+    const people = await createVisitors({
+      ...HALL,
+      count: 12,
+      seed: 2,
+      near: false,
+      shadows: true,
+      doors: [
+        [-6.5, 4],
+        [6.5, 4],
+      ],
+      walkways: [{ from: [-5, 4.4], to: [5, 4.4], speed: 0.6 }],
+    });
     let [away, riding] = [false, false];
     live(people, 100, () => {
       away ||= people.people.some((one) => !one.root.visible);
@@ -86,7 +109,31 @@ describe("visitors in a hall", () => {
 });
 
 describe("visitors on a belt", () => {
-  const BELT: VisitorOptions = { count: 10, seed: 3, outfit: "silhouette", areas: [[[-0.6, 0], [0.6, 0], [0.6, 24], [-0.6, 24]]], round: 24, ahead: 0.4, glass: [[[-1.6, 0], [-1.6, 24]], [[1.6, 0], [1.6, 24]]] };
+  const BELT: VisitorOptions = {
+    count: 10,
+    seed: 3,
+    outfit: "silhouette",
+    areas: [
+      [
+        [-0.6, 0],
+        [0.6, 0],
+        [0.6, 24],
+        [-0.6, 24],
+      ],
+    ],
+    round: 24,
+    ahead: 0.4,
+    glass: [
+      [
+        [-1.6, 0],
+        [-1.6, 24],
+      ],
+      [
+        [1.6, 0],
+        [1.6, 24],
+      ],
+    ],
+  };
 
   test("some stroll on and the others stand, all on the belt", async () => {
     const people = await createVisitors({ ...BELT, place: (x, z) => ({ x, z: -z, y: 0.2, turn: Math.PI }) });

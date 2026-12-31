@@ -1,7 +1,29 @@
-/** Gives numbers from 0 up to 1. */
+/**
+ * A source of chance: numbers from 0 up to 1.
+ *
+ * @example
+ * ```ts
+ * import { type Random, seeded } from "@johnmorrisdotca/hito-people";
+ *
+ * const random: Random = seeded(5);
+ * console.log(random() < 1);
+ * ```
+ */
 export type Random = () => number;
 
-/** Chance that repeats: the same seed gives the same people on every screen. */
+/**
+ * Chance that repeats: the same seed gives the same people on every screen.
+ *
+ * @param seed - Any whole number.
+ * @returns A source of chance that starts from there.
+ *
+ * @example
+ * ```ts
+ * import { seeded } from "@johnmorrisdotca/hito-people";
+ *
+ * console.log(seeded(3)() === seeded(3)());
+ * ```
+ */
 export function seeded(seed: number): Random {
   let state = seed | 0;
   return () => {

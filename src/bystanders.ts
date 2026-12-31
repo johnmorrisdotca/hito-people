@@ -52,7 +52,18 @@ export class Bystanders {
     one.gestureTo(random() < 0.5 ? "hang" : one.child ? "behind" : "crossed");
     one.changed = 1;
     const place = (x: number, z: number) => ({ x, z, y });
-    const made: Bystander = { one, y, homeX: one.x, homeZ: one.z, turn: one.heading, room: mostRoom, goalX: one.x, goalZ: one.z, left: 0.5 + random() * 9, floor: { areas: [], glass: [], place } };
+    const made: Bystander = {
+      one,
+      y,
+      homeX: one.x,
+      homeZ: one.z,
+      turn: one.heading,
+      room: mostRoom,
+      goalX: one.x,
+      goalZ: one.z,
+      left: 0.5 + random() * 9,
+      floor: { areas: [], glass: [], place },
+    };
     let [party, near] = [undefined as Party | undefined, TOGETHER];
     for (const [other, members] of this.parties) {
       for (const member of members) {
@@ -66,7 +77,17 @@ export class Bystanders {
       }
     }
     if (!party) {
-      party = { members: [], state: "stay", left: 0, x: one.x, z: one.z, leaving: false, eye: { x: 0, y: 2, z: 0, vx: 0, vz: 0, left: 0 }, pointing: 0, strolls: false };
+      party = {
+        members: [],
+        state: "stay",
+        left: 0,
+        x: one.x,
+        z: one.z,
+        leaving: false,
+        eye: { x: 0, y: 2, z: 0, vx: 0, vz: 0, left: 0 },
+        pointing: 0,
+        strolls: false,
+      };
       this.parties.set(party, []);
     }
     party.members.push(one);
@@ -90,7 +111,14 @@ export class Bystanders {
     const far = 3 + random() * 3;
     const way = first.turn + side;
     const speed = (random() - 0.5) * 1.4;
-    Object.assign(eye, { x: first.homeX + sin(way) * far, z: first.homeZ + cos(way) * far, y: 1 + random() ** 1.4 * 3, vx: cos(first.turn) * speed, vz: -sin(first.turn) * speed, left: 2.5 + random() * 4.5 });
+    Object.assign(eye, {
+      x: first.homeX + sin(way) * far,
+      z: first.homeZ + cos(way) * far,
+      y: 1 + random() ** 1.4 * 3,
+      vx: cos(first.turn) * speed,
+      vz: -sin(first.turn) * speed,
+      left: 2.5 + random() * 4.5,
+    });
   }
 
   private move(party: Party, member: Bystander) {

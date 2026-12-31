@@ -13,7 +13,22 @@ const { sin, cos, PI } = Math;
 /** @internal The people think and step thirty times a second, whatever the screen does, so that every display shows the same. */
 export const TICK = 1 / 30;
 
-/** One visitor, for a camera that steps round people. */
+/**
+ * One visitor, for a camera that steps round people.
+ *
+ * @example
+ * ```ts
+ * import { createVisitors, type Visitor } from "@johnmorrisdotca/hito-people";
+ *
+ * const visitors = await createVisitors({
+ *   count: 6,
+ *   areas: [[[-5, 0], [5, 0], [5, 4], [-5, 4]]],
+ *   glass: [[[-5, 0], [5, 0]]],
+ * });
+ * const nearest: Visitor | undefined = visitors.people.find((person) => person.z < 1);
+ * if (nearest) nearest.hidden = true;
+ * ```
+ */
 export interface Visitor {
   /** Where they are in your scene. */
   readonly root: Group;
@@ -153,7 +168,16 @@ export class Someone implements Visitor, Walker {
     this.last = this.now;
     this.now = last;
     const { feet, now } = this;
-    Object.assign(now, { x: this.x, z: this.z, heading: this.heading, hip: this.hip, sway: this.sway, yaw: this.yaw, pitch: this.pitch, gesture: this.changed });
+    Object.assign(now, {
+      x: this.x,
+      z: this.z,
+      heading: this.heading,
+      hip: this.hip,
+      sway: this.sway,
+      yaw: this.yaw,
+      pitch: this.pitch,
+      gesture: this.changed,
+    });
     for (const side of SIDES) {
       const { x, z, heading, lift, pitch } = feet[side];
       Object.assign(now.feet[side], { x, z, heading, lift, pitch });

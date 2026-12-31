@@ -118,7 +118,11 @@ export function finely<M extends Material>(material: M): M {
   const key = material.customProgramCacheKey();
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
-    shader.vertexShader = after(after(shader.vertexShader, "common", COMMON_VERTEX), "uv_vertex", "\nvGrain = grain;\nvKind = kind;\nvTall = length(modelViewMatrix[1].xyz);");
+    shader.vertexShader = after(
+      after(shader.vertexShader, "common", COMMON_VERTEX),
+      "uv_vertex",
+      "\nvGrain = grain;\nvKind = kind;\nvTall = length(modelViewMatrix[1].xyz);",
+    );
     let code = after(shader.fragmentShader, "common", COMMON_FRAGMENT);
     code = after(code, "color_fragment", COLOUR);
     code = after(code, "roughnessmap_fragment", ROUGH);

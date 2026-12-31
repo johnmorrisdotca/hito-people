@@ -5,13 +5,36 @@ import { createRobots, ROBOT_NAMES, ROBOTS, type RobotsOptions } from "../src/ro
 const everything = (more: RobotsOptions = {}): RobotsOptions => ({
   herons: [
     { at: [0, 0, 2], turn: Math.PI, does: "touch" },
-    { at: [2, 0, 2], turn: 0, does: "carry", size: 1.5, seed: 3, path: [[2, 0, 2], [4, 0, 3], [3, 0, 5]] },
+    {
+      at: [2, 0, 2],
+      turn: 0,
+      does: "carry",
+      size: 1.5,
+      seed: 3,
+      path: [
+        [2, 0, 2],
+        [4, 0, 3],
+        [3, 0, 5],
+      ],
+    },
     { at: [-2, 0, 2], turn: 0, does: "look", seed: 5 },
   ],
-  asleep: [{ at: [5, 0, 0], turn: 1 }, { at: [6, 0, 0], turn: 1 }],
+  asleep: [
+    { at: [5, 0, 0], turn: 1 },
+    { at: [6, 0, 0], turn: 1 },
+  ],
   cleaners: [{ width: 6, low: 1, high: 3, top: 4, z: 0 }],
   feeders: [{ y: 4, z: 0.6, mouth: [3.3, 0], stops: [-2, 0, 2] }],
-  polishers: [{ path: [[-1, 0, 5], [1, 0, 5], [0, 0, 7]], seconds: 12 }],
+  polishers: [
+    {
+      path: [
+        [-1, 0, 5],
+        [1, 0, 5],
+        [0, 0, 7],
+      ],
+      seconds: 12,
+    },
+  ],
   ...more,
 });
 const run = (group: { update(time: number, step: number): void }, seconds: number, each?: () => void) => {
@@ -97,7 +120,11 @@ test("takes the scene's own light and colour, and gives everything back", () => 
 });
 
 test("the surfaces add their wear to three's own shader", () => {
-  const code = { uniforms: {}, vertexShader: "#include <common>\n#include <begin_vertex>", fragmentShader: "#include <common>\n#include <map_fragment>\n#include <roughnessmap_fragment>" };
+  const code = {
+    uniforms: {},
+    vertexShader: "#include <common>\n#include <begin_vertex>",
+    fragmentShader: "#include <common>\n#include <map_fragment>\n#include <roughnessmap_fragment>",
+  };
   createRobots({ count: 1 }).group.traverse((thing) => {
     const { material } = thing as Mesh;
     if (material && !(material as ShaderMaterial).isShaderMaterial) (material as ShaderMaterial).onBeforeCompile(code as never, null as never);

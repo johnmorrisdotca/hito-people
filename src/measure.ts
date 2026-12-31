@@ -26,7 +26,8 @@ export const LOWER = hypot(...WRIST.map((value, axis) => value - ELBOW[axis]));
 /** How far down the arm a place is, counted from the shoulder, and the middle of the arm there. */
 export function downArm(x: number, y: number, z: number): { down: number; middle: [number, number, number] } {
   const point = [abs(x), y, z];
-  const past = (from: readonly number[], to: readonly number[], long: number) => point.reduce((sum, value, axis) => sum + ((value - from[axis]) * (to[axis] - from[axis])) / long, 0);
+  const past = (from: readonly number[], to: readonly number[], long: number) =>
+    point.reduce((sum, value, axis) => sum + ((value - from[axis]) * (to[axis] - from[axis])) / long, 0);
   const lower = past(ELBOW, WRIST, LOWER);
   const upper = min(UPPER, past(SHOULDER, ELBOW, UPPER));
   const [from, to, part] = lower > 0 ? [ELBOW, WRIST, lower / LOWER] : [SHOULDER, ELBOW, upper / UPPER];
@@ -35,8 +36,16 @@ export function downArm(x: number, y: number, z: number): { down: number; middle
 }
 
 /** The middle of a leg at a height. */
-const LEG = [[0.046, joint("foot.L")], [0.283, joint("lowerleg01.L")], [0.515, joint("upperleg01.L")]] as const;
-export const middleOfLeg = (y: number, axis: 0 | 2) => curve(LEG.map(([at, place]) => [at, place[axis]] as const), max(0.046, y));
+const LEG = [
+  [0.046, joint("foot.L")],
+  [0.283, joint("lowerleg01.L")],
+  [0.515, joint("upperleg01.L")],
+] as const;
+export const middleOfLeg = (y: number, axis: 0 | 2) =>
+  curve(
+    LEG.map(([at, place]) => [at, place[axis]] as const),
+    max(0.046, y),
+  );
 
 /** Where cloth creases, and which way: in rings round the elbow, the knee and the ankle, and slanting over the trunk. */
 export function creases(x: number, y: number, z: number, deep = 1): Grain {

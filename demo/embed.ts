@@ -1,17 +1,12 @@
-// One scene for an iframe: embed.html?scene=visitors&seed=3&lang=ja. Drag to look round.
-import "@johnmorrisdotca/kazoku-ui/page-frame/define";
-import { OUTFITS, POSES } from "../src/index.ts";
-import { isScene } from "./scenes.ts";
-import { Stage } from "./stage.ts";
-import { say } from "./words.ts";
+// One scene for an iframe: embed.html?scene=visitors&seed=3&lang=ja. It takes the element's attributes.
+import { attributesFromOptions, optionsFromParams } from "../src/attrs.ts";
+import "../src/element.ts";
+import { SCENE_NAMES } from "../src/names.ts";
 
 const asked = new URLSearchParams(location.search);
-const box = document.getElementById("stage") as HTMLElement;
-if (asked.get("lang") === "ja") document.documentElement.lang = "ja";
-const wanted = asked.get("scene");
-const scene = isScene(wanted) ? wanted : "visitors";
-box.setAttribute("aria-label", say(asked.get("lang") === "ja" ? "ja" : "en", scene));
-const stage = new Stage(box);
-if (matchMedia("(prefers-reduced-motion: reduce)").matches) stage.playing = false;
-const choice = { seed: Number(asked.get("seed")) || 1, pose: POSES.find((one) => one === asked.get("pose")) ?? "stand", outfit: OUTFITS.find((one) => one === asked.get("outfit")) ?? "everyday" };
-if (await stage.show(scene, choice)) box.dataset.shows = scene;
+document.documentElement.lang = (asked.get("lang") ?? navigator.language).toLowerCase().startsWith("ja") ? "ja" : "en";
+const people = document.createElement("hito-people");
+for (const [name, value] of Object.entries(attributesFromOptions(optionsFromParams(asked)))) people.setAttribute(name, value);
+const { scene = "visitors", label } = optionsFromParams(asked);
+document.getElementById("name")!.textContent = label ?? SCENE_NAMES[scene][document.documentElement.lang === "ja" ? 1 : 0];
+document.getElementById("stage")!.append(people);

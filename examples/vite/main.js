@@ -1,3 +1,4 @@
-import { start } from './people.js';
+import "@johnmorrisdotca/hito-people/element";
 
-start(document.querySelector('canvas'));
+const people = document.querySelector("hito-people");
+document.getElementById("scare").addEventListener("click", () => people.scare());

@@ -6,18 +6,32 @@ import { Feet } from "./feet.ts";
 import { addPhone, type Shade } from "./gear.ts";
 import type { Gesture } from "./gestures.ts";
 import { ARMS, layLimb, outward, SIDES } from "./limbs.ts";
-import { dress, type Look, type Outfit } from "./looks.ts";
+import { dress, type Look } from "./looks.ts";
 import { moveFace } from "./face-moves.ts";
 import { materialFor, onBones } from "./person.ts";
-import { applyPose, type Bones, isSeated, type Pose } from "./poses.ts";
+import type { Outfit, Pose } from "./names.ts";
+import { applyPose, type Bones, isSeated } from "./poses.ts";
 import { type Random, seeded } from "./random.ts";
 import { Sitter } from "./sitters.ts";
 import { Someone as Standing } from "./visitor.ts";
 
+/**
+ * One person in a crowd: where they are and what they are there for.
+ *
+ * @example
+ * ```ts
+ * import { createCrowd, type Someone } from "@johnmorrisdotca/hito-people";
+ *
+ * const reader: Someone = { x: 2, z: 1, y: 0.45, pose: "sit", height: 1.7 };
+ * const crowd = await createCrowd();
+ * crowd.add(reader);
+ * crowd.update(0, 1 / 60);
+ * ```
+ */
 export interface Someone {
   x: number;
   z: number;
-  /** The height of the ground, or of the seat for `sit`, `recline` and `lie` (0.45 when left out). */
+  /** The height of the ground, or of the seat for `sit`, `recline`, `ride` and `lie` (0.45 when left out). */
   y?: number;
   /** Which way they face: 0 is +z. Walkers face where they go. */
   turn?: number;
@@ -42,6 +56,17 @@ export interface Someone {
   hand?: (bone: Bone) => void;
 }
 
+/**
+ * What `createCrowd` can be told. Everything has a default.
+ *
+ * @example
+ * ```ts
+ * import { createCrowd, type CrowdOptions } from "@johnmorrisdotca/hito-people";
+ *
+ * const options: CrowdOptions = { seed: 9, looks: { near: 6, far: 10 } };
+ * console.log((await createCrowd(options)).group.children.length);
+ * ```
+ */
 export interface CrowdOptions {
   seed?: number;
   random?: Random;
@@ -77,7 +102,21 @@ interface Member extends Someone {
 const [up, over] = [new Vector3(), new Vector3()];
 const [before, below] = [new Quaternion(), new Quaternion()];
 
-/** Many people who share a few looks and one material, so that a hundred cost little more than their bones. */
+/**
+ * Many people who share a few looks and one material, so that a hundred cost little more than their bones.
+ *
+ * @param shape - The figure, from `loadBody`.
+ * @param options - What the crowd wears and how many different people there are.
+ *
+ * @example
+ * ```ts
+ * import { Crowd, loadBody } from "@johnmorrisdotca/hito-people";
+ *
+ * const crowd = new Crowd(await loadBody(), { outfit: "swimsuit" });
+ * crowd.add({ x: 0, z: 0, pose: "tread" });
+ * crowd.update(0, 1 / 60);
+ * ```
+ */
 export class Crowd {
   readonly group = new Group();
   private readonly members: Member[] = [];
@@ -143,7 +182,21 @@ export class Crowd {
       root.rotation.y = Math.atan2(dx, dz);
     }
     const sitter = someone.hand ? undefined : Sitter.for(someone.pose, this.random);
-    const member: Member = { ...someone, sitter, root, body: mesh, bones, phase: this.random() * Math.PI * 2, gone: this.random() * way, way, size, fear: 0, fright: 0, awayX: 0, awayZ: 0 };
+    const member: Member = {
+      ...someone,
+      sitter,
+      root,
+      body: mesh,
+      bones,
+      phase: this.random() * Math.PI * 2,
+      gone: this.random() * way,
+      way,
+      size,
+      fear: 0,
+      fright: 0,
+      awayX: 0,
+      awayZ: 0,
+    };
     this.members.push(member);
     this.group.add(root);
     this.place(member, 0);
@@ -247,5 +300,21 @@ export class Crowd {
   }
 }
 
-/** Loads the figure and makes an empty crowd to add people to. */
+/**
+ * Loads the figure and makes an empty crowd. Add people to it with `add`.
+ *
+ * @param options - What the crowd wears and how many different people there are.
+ * @returns The crowd, ready for people.
+ *
+ * @example
+ * ```ts
+ * import { createCrowd } from "@johnmorrisdotca/hito-people";
+ *
+ * const crowd = await createCrowd({ seed: 4 });
+ * crowd.add({ x: 0, z: 0, pose: "watch" });
+ * crowd.add({ x: 1, z: 0, pose: "walk", to: [6, 0] });
+ * crowd.update(0, 1 / 60);
+ * console.log(crowd.group.children.length);
+ * ```
+ */
 export const createCrowd = async (options?: CrowdOptions): Promise<Crowd> => new Crowd(await loadBody(), options);

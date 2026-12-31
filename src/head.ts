@@ -38,9 +38,23 @@ export function addFace(wardrobe: Wardrobe, model: Model, hair: Color, skin: Col
   const iris = new Color(dark ? pick(IRIS.slice(0, 3), random) : pick(IRIS, random));
   const [white, black] = [new Color("#dcd7d0"), new Color("#070606")];
   const pink = white.clone().lerp(new Color("#c98a7c"), 0.35);
-  const rings = [[0, black], [0.2, black], [0.215, iris.clone().multiplyScalar(0.8)], [0.36, iris.clone().multiplyScalar(1.7)], [0.48, iris.clone().multiplyScalar(1.1)], [0.52, iris.clone().multiplyScalar(0.3)], [0.57, white], [0.85, white], [1.15, pink], [1.9, pink]].map(([angle, colour]) => ({ angle: angle as number, colour: colour as Color }));
+  const rings = [
+    [0, black],
+    [0.2, black],
+    [0.215, iris.clone().multiplyScalar(0.8)],
+    [0.36, iris.clone().multiplyScalar(1.7)],
+    [0.48, iris.clone().multiplyScalar(1.1)],
+    [0.52, iris.clone().multiplyScalar(0.3)],
+    [0.57, white],
+    [0.85, white],
+    [1.15, pink],
+    [1.9, pink],
+  ].map(([angle, colour]) => ({ angle: angle as number, colour: colour as Color }));
   const depth = onFace(model);
-  const { at: [ex, ey, ez], size } = eyeOf(face);
+  const {
+    at: [ex, ey, ez],
+    size,
+  } = eyeOf(face);
   const lid = skin.clone().lerp(new Color("#7a3226"), 0.16).multiplyScalar(0.86);
   const lash = new Color("#0d0908");
   const lids = [[faceBone("lids"), 1]] as const;
@@ -50,40 +64,81 @@ export function addFace(wardrobe: Wardrobe, model: Model, hair: Color, skin: Col
     wardrobe.ball(side * ex, ey, ez, size, rings, [[faceBone(side > 0 ? "eye.L" : "eye.R"), 1]]);
     // The upper lid is a shell round the eyeball. Most of it is out of sight behind the brow until it comes down.
     const rows = 9;
-    wardrobe.sheet(rows, 15, false, (row, column, into) => {
-      const turn = (column / 14 - 0.5) * 2.5;
-      const lashes = row < 2;
-      // the edge of the lid goes up in the middle
-      const up = 0.33 - 0.12 * (turn / 1.25) ** 2 + (row < 1 ? -0.05 : (row - 1) * 0.19);
-      const r = size * (lashes ? 1.075 : 1.055);
-      into.copy(lashes ? lash : lid);
-      const out = row === 0 ? r * (woman ? 1.13 : 1.05) : r;
-      return { x: side * ex + out * sin(turn) * cos(up), y: ey + out * sin(up), z: ez + out * cos(turn) * cos(up), weights: lids, grain: [column / 14, row / 8, 0, 0.2] };
-    }, SKIN_KIND);
+    wardrobe.sheet(
+      rows,
+      15,
+      false,
+      (row, column, into) => {
+        const turn = (column / 14 - 0.5) * 2.5;
+        const lashes = row < 2;
+        // the edge of the lid goes up in the middle
+        const up = 0.33 - 0.12 * (turn / 1.25) ** 2 + (row < 1 ? -0.05 : (row - 1) * 0.19);
+        const r = size * (lashes ? 1.075 : 1.055);
+        into.copy(lashes ? lash : lid);
+        const out = row === 0 ? r * (woman ? 1.13 : 1.05) : r;
+        return {
+          x: side * ex + out * sin(turn) * cos(up),
+          y: ey + out * sin(up),
+          z: ez + out * cos(turn) * cos(up),
+          weights: lids,
+          grain: [column / 14, row / 8, 0, 0.2],
+        };
+      },
+      SKIN_KIND,
+    );
     const [rowsOfBrow, along] = [5, 17];
-    wardrobe.sheet(rowsOfBrow, along, false, (row, column, into) => {
-      const part = column / (along - 1);
-      const across = row / (rowsOfBrow - 1);
-      const wide = thick * (1.15 - 0.75 * part ** 2);
-      const [x, y] = shapeFace(face, side * (0.0085 + 0.0245 * part), 0.9392 + 0.0042 * sin(PI * min(1, part * 0.8 + 0.06)) - 0.0012 * part + (0.5 - across) * 2 * wide + 0.0011 * face.brow, 0.082);
-      into.copy(brow);
-      const edge = max(abs(across - 0.5) * 2, step(0.75, 1, part), step(0.14, 0, part));
-      return { x, y, z: depth(x, y) + 0.0009 * sin(PI * across) + 0.0002, weights: SKULL, grain: [part * 34 + across * 6, across * 2, side, 0.2 + 0.6 * edge ** 2] };
-    }, HAIR_KIND);
+    wardrobe.sheet(
+      rowsOfBrow,
+      along,
+      false,
+      (row, column, into) => {
+        const part = column / (along - 1);
+        const across = row / (rowsOfBrow - 1);
+        const wide = thick * (1.15 - 0.75 * part ** 2);
+        const [x, y] = shapeFace(
+          face,
+          side * (0.0085 + 0.0245 * part),
+          0.9392 + 0.0042 * sin(PI * min(1, part * 0.8 + 0.06)) - 0.0012 * part + (0.5 - across) * 2 * wide + 0.0011 * face.brow,
+          0.082,
+        );
+        into.copy(brow);
+        const edge = max(abs(across - 0.5) * 2, step(0.75, 1, part), step(0.14, 0, part));
+        return {
+          x,
+          y,
+          z: depth(x, y) + 0.0009 * sin(PI * across) + 0.0002,
+          weights: SKULL,
+          grain: [part * 34 + across * 6, across * 2, side, 0.2 + 0.6 * edge ** 2],
+        };
+      },
+      HAIR_KIND,
+    );
   }
   // the dark behind the lips and the teeth, for when the mouth opens
-  wardrobe.sheet(2, 5, false, (row, column, into) => {
-    const across = (column / 4 - 0.5) * 2;
-    into.set("#1c0807");
-    const [x, y, z] = shapeFace(face, across * 0.01, 0.8955 - row * 0.022, 0.0835 - 0.006 * across ** 2);
-    return { x, y, z: z - 0.009, weights: SKULL, grain: [0, 0, 0, 0] };
-  }, SKIN_KIND);
-  wardrobe.sheet(2, 9, false, (row, column, into) => {
-    const across = (column / 8 - 0.5) * 2;
-    into.set("#cfc8ba");
-    const [x, y, z] = shapeFace(face, across * 0.008, 0.8898 - row * 0.0034, 0.0835 - 0.0055 * across ** 2);
-    return { x, y, z: z - 0.0034, weights: SKULL, grain: [0, 0, 0, 1] };
-  }, SKIN_KIND);
+  wardrobe.sheet(
+    2,
+    5,
+    false,
+    (row, column, into) => {
+      const across = (column / 4 - 0.5) * 2;
+      into.set("#1c0807");
+      const [x, y, z] = shapeFace(face, across * 0.01, 0.8955 - row * 0.022, 0.0835 - 0.006 * across ** 2);
+      return { x, y, z: z - 0.009, weights: SKULL, grain: [0, 0, 0, 0] };
+    },
+    SKIN_KIND,
+  );
+  wardrobe.sheet(
+    2,
+    9,
+    false,
+    (row, column, into) => {
+      const across = (column / 8 - 0.5) * 2;
+      into.set("#cfc8ba");
+      const [x, y, z] = shapeFace(face, across * 0.008, 0.8898 - row * 0.0034, 0.0835 - 0.0055 * across ** 2);
+      return { x, y, z: z - 0.0034, weights: SKULL, grain: [0, 0, 0, 1] };
+    },
+    SKIN_KIND,
+  );
 }
 
 /** Eyes and brows for somebody further away: a few dark triangles, so that nobody has an empty face. */
@@ -91,13 +146,27 @@ export function hintFace(wardrobe: Wardrobe, model: Model, hair: Color) {
   const { face } = model.figure;
   const [eye, brow] = [new Color("#1d1512"), hair.clone().multiplyScalar(0.6)];
   for (const side of [1, -1]) {
-    for (const [colour, y, high] of [[eye, 0.9272, 0.0034], [brow, 0.9405, 0.0016]] as const) {
-      wardrobe.sheet(2, 4, false, (row, column, into) => {
-        const across = column / 3;
-        into.copy(colour);
-        const [x, py, z] = shapeFace(face, side * (0.0125 + 0.0145 * across), y + (row ? -1 : 1) * high * (column % 3 ? 1 : 0.35), 0.0815 - 0.007 * across ** 2);
-        return { x, y: py, z: z + 0.0035, weights: SKULL, grain: [0, 0, 0, 0] };
-      }, SKIN_KIND);
+    for (const [colour, y, high] of [
+      [eye, 0.9272, 0.0034],
+      [brow, 0.9405, 0.0016],
+    ] as const) {
+      wardrobe.sheet(
+        2,
+        4,
+        false,
+        (row, column, into) => {
+          const across = column / 3;
+          into.copy(colour);
+          const [x, py, z] = shapeFace(
+            face,
+            side * (0.0125 + 0.0145 * across),
+            y + (row ? -1 : 1) * high * (column % 3 ? 1 : 0.35),
+            0.0815 - 0.007 * across ** 2,
+          );
+          return { x, y: py, z: z + 0.0035, weights: SKULL, grain: [0, 0, 0, 0] };
+        },
+        SKIN_KIND,
+      );
     }
   }
 }
@@ -147,29 +216,65 @@ export function paintSkin(model: Model, skin: Color) {
 
 /** Glasses: two rims, a bridge and the sides that go to the ears. */
 export function addGlasses(wardrobe: Wardrobe, model: Model, colour: Color) {
-  const { at: [ex, ey, ez], size } = eyeOf(model.figure.face);
+  const {
+    at: [ex, ey, ez],
+    size,
+  } = eyeOf(model.figure.face);
   const z = ez + size + 0.006;
   const rim = (points: readonly (readonly [number, number, number])[], thick: number) => {
-    wardrobe.sheet(points.length, 5, true, (row, column, into) => {
-      const [from, to] = [points[max(0, row - 1)], points[min(points.length - 1, row + 1)]];
-      const way = to.map((value, axis) => value - from[axis]);
-      const long = hypot(...way) || 1;
-      const turn = (column / 5) * 2 * PI;
-      into.copy(colour);
-      // across the wire, in the plane of the lens and out of it
-      const flat = [-way[1] / long, way[0] / long, 0];
-      const upright = abs(way[2]) / long > 0.8;
-      const [px, py, pz] = points[row];
-      return { x: px + thick * (upright ? cos(turn) : flat[0] * cos(turn)), y: py + thick * (upright ? sin(turn) : flat[1] * cos(turn)), z: pz + (upright ? 0 : thick * sin(turn)), weights: SKULL };
-    }, LEATHER_KIND);
+    wardrobe.sheet(
+      points.length,
+      5,
+      true,
+      (row, column, into) => {
+        const [from, to] = [points[max(0, row - 1)], points[min(points.length - 1, row + 1)]];
+        const way = to.map((value, axis) => value - from[axis]);
+        const long = hypot(...way) || 1;
+        const turn = (column / 5) * 2 * PI;
+        into.copy(colour);
+        // across the wire, in the plane of the lens and out of it
+        const flat = [-way[1] / long, way[0] / long, 0];
+        const upright = abs(way[2]) / long > 0.8;
+        const [px, py, pz] = points[row];
+        return {
+          x: px + thick * (upright ? cos(turn) : flat[0] * cos(turn)),
+          y: py + thick * (upright ? sin(turn) : flat[1] * cos(turn)),
+          z: pz + (upright ? 0 : thick * sin(turn)),
+          weights: SKULL,
+        };
+      },
+      LEATHER_KIND,
+    );
   };
   for (const side of [1, -1]) {
-    rim(Array.from({ length: 25 }, (_, i) => {
-      const turn = (i / 24) * 2 * PI;
-      const [c, s] = [cos(turn), sin(turn)];
-      return [side * ex + 0.0148 * Math.sign(c) * abs(c) ** 0.8, ey - 0.0005 + 0.0112 * Math.sign(s) * abs(s) ** 0.8, z - 0.09 * abs(c) * (c * side > 0 ? 0.02 : 0)] as const;
-    }), 0.0009);
-    rim([[side * (ex + 0.0145), ey + 0.003, z], [side * (ex + 0.0195), ey + 0.0035, z - 0.004], [side * 0.0505, ey + 0.004, 0.045], [side * 0.0535, ey + 0.002, 0.02]], 0.0009);
+    rim(
+      Array.from({ length: 25 }, (_, i) => {
+        const turn = (i / 24) * 2 * PI;
+        const [c, s] = [cos(turn), sin(turn)];
+        return [
+          side * ex + 0.0148 * Math.sign(c) * abs(c) ** 0.8,
+          ey - 0.0005 + 0.0112 * Math.sign(s) * abs(s) ** 0.8,
+          z - 0.09 * abs(c) * (c * side > 0 ? 0.02 : 0),
+        ] as const;
+      }),
+      0.0009,
+    );
+    rim(
+      [
+        [side * (ex + 0.0145), ey + 0.003, z],
+        [side * (ex + 0.0195), ey + 0.0035, z - 0.004],
+        [side * 0.0505, ey + 0.004, 0.045],
+        [side * 0.0535, ey + 0.002, 0.02],
+      ],
+      0.0009,
+    );
   }
-  rim([[ex - 0.0145, ey + 0.002, z], [0, ey + 0.0042, z + 0.001], [-ex + 0.0145, ey + 0.002, z]], 0.0008);
+  rim(
+    [
+      [ex - 0.0145, ey + 0.002, z],
+      [0, ey + 0.0042, z + 0.001],
+      [-ex + 0.0145, ey + 0.002, z],
+    ],
+    0.0008,
+  );
 }

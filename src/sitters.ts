@@ -2,29 +2,75 @@ import { Quaternion, Vector3 } from "three";
 import { mix, smooth } from "./feet.ts";
 import type { ArmShape } from "./gestures.ts";
 import { ARMS, layLimb, outward, SIDES, type Side } from "./limbs.ts";
-import type { Bones, Pose } from "./poses.ts";
+import type { Pose } from "./names.ts";
+import type { Bones } from "./poses.ts";
 import { pick, type Random } from "./random.ts";
 
 const { sin, min, max } = Math;
 
 /** The poses that get small movements on top. */
-const KINDS: Partial<Record<Pose, keyof typeof HANDS>> = { sit: "sit", recline: "recline", lean: "lean", stand: "stand", watch: "stand" };
+const KINDS: Partial<Record<Pose, keyof typeof HANDS>> = { sit: "sit", recline: "recline", ride: "ride", lean: "lean", stand: "stand", watch: "stand" };
 
 /** What somebody who sits or leans does with their arms, besides resting them. */
 const ACTS = {
   rest: {},
-  talk: { R: [[0.22, -1, 0.3], [-0.1, 0.25, 1]] },
-  tell: { L: [[0.22, -1, 0.34], [-0.05, 0.3, 1]], R: [[0.22, -1, 0.28], [-0.12, 0.35, 1]] },
-  point: { R: [[0.05, 0.02, 1], [0.02, 0.1, 1]] },
-  chin: { R: [[-0.02, -0.8, 0.62], [-0.2, 0.95, 0.24]] },
-  drink: { R: [[0.3, -0.9, 0.42], [-0.5, 0.86, 0.3]] },
-  hair: { L: [[0.6, 0.1, 0.7], [-0.6, 0.74, -0.32]] },
-  crossed: { L: [[0.24, -1, 0.2], [-0.92, 0.1, 0.42]], R: [[0.24, -1, 0.14], [-0.92, -0.06, 0.5]] },
+  talk: {
+    R: [
+      [0.22, -1, 0.3],
+      [-0.1, 0.25, 1],
+    ],
+  },
+  tell: {
+    L: [
+      [0.22, -1, 0.34],
+      [-0.05, 0.3, 1],
+    ],
+    R: [
+      [0.22, -1, 0.28],
+      [-0.12, 0.35, 1],
+    ],
+  },
+  point: {
+    R: [
+      [0.05, 0.02, 1],
+      [0.02, 0.1, 1],
+    ],
+  },
+  chin: {
+    R: [
+      [-0.02, -0.8, 0.62],
+      [-0.2, 0.95, 0.24],
+    ],
+  },
+  drink: {
+    R: [
+      [0.3, -0.9, 0.42],
+      [-0.5, 0.86, 0.3],
+    ],
+  },
+  hair: {
+    L: [
+      [0.6, 0.1, 0.7],
+      [-0.6, 0.74, -0.32],
+    ],
+  },
+  crossed: {
+    L: [
+      [0.24, -1, 0.2],
+      [-0.92, 0.1, 0.42],
+    ],
+    R: [
+      [0.24, -1, 0.14],
+      [-0.92, -0.06, 0.5],
+    ],
+  },
 } as const satisfies Record<string, Partial<Record<Side, ArmShape>>>;
 type Act = keyof typeof ACTS;
-const HANDS: Record<"sit" | "recline" | "lean" | "stand", readonly Act[]> = {
+const HANDS: Record<"sit" | "recline" | "ride" | "lean" | "stand", readonly Act[]> = {
   sit: ["talk", "tell", "point", "chin", "drink", "hair", "crossed"],
   recline: ["talk", "point", "drink", "hair", "crossed"],
+  // no elbows out: there is a door beside them
+  ride: ["talk", "point", "drink", "crossed"],
   lean: ["talk", "point", "chin", "hair"],
   stand: ["talk", "tell", "point", "chin", "hair", "crossed", "drink"],
 };

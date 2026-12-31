@@ -36,7 +36,14 @@ function takeOut(body: Body, far: boolean): Bare {
     return renumbered.size - 1;
   });
   const count = renumbered.size;
-  const bare: Bare = { count, index, position: new Float32Array(count * 3), normal: new Float32Array(count * 3), skinIndex: new Uint16Array(count * 4), skinWeight: new Float32Array(count * 4) };
+  const bare: Bare = {
+    count,
+    index,
+    position: new Float32Array(count * 3),
+    normal: new Float32Array(count * 3),
+    skinIndex: new Uint16Array(count * 4),
+    skinWeight: new Float32Array(count * 4),
+  };
   for (const [from, to] of renumbered) {
     bare.position.set(body.position.subarray(from * 3, from * 3 + 3), to * 3);
     bare.skinIndex.set(body.skinIndex.subarray(from * 4, from * 4 + 4), to * 4);
@@ -244,7 +251,8 @@ export class Wardrobe {
     if (piece.smooth) smooth(position, index, piece.smooth, edge);
     const least = piece.least ?? 0;
     const grain = piece.grain ?? ((here: Stitch) => creases(here.x, here.y, here.z));
-    const place = (point: number, colour: Color) => this.point(position[point * 3], position[point * 3 + 1], position[point * 3 + 2], colour, weights[point], piece.kind, grain(stitch(point)));
+    const place = (point: number, colour: Color) =>
+      this.point(position[point * 3], position[point * 3 + 1], position[point * 3 + 2], colour, weights[point], piece.kind, grain(stitch(point)));
     const stitch = (point: number) => Object.assign(at, { x: rest[point * 3], y: rest[point * 3 + 1], z: rest[point * 3 + 2], inside: depth[point] });
     for (let point = 0; point < count; point++) {
       const stands = [0, 1, 2].reduce((sum, axis) => sum + (position[point * 3 + axis] - rest[point * 3 + axis]) * outwards[point * 3 + axis], 0);
@@ -274,7 +282,10 @@ export class Wardrobe {
       piece.paint(stitch(point), this.paint);
       for (const trim of trims) if (trim.inside.every((measure) => measure(at) > 0)) this.paint.copy(trim.colour);
       this.paint.multiplyScalar(0.7);
-      const made: [number, number] = [place(point, this.paint), this.point(rest[point * 3], max(0, rest[point * 3 + 1]), rest[point * 3 + 2], this.paint.multiplyScalar(0.6), weights[point], piece.kind, grain(at))];
+      const made: [number, number] = [
+        place(point, this.paint),
+        this.point(rest[point * 3], max(0, rest[point * 3 + 1]), rest[point * 3 + 2], this.paint.multiplyScalar(0.6), weights[point], piece.kind, grain(at)),
+      ];
       outer.set(point, made);
       return made;
     };
@@ -286,7 +297,13 @@ export class Wardrobe {
   }
 
   /** A sheet of `rows` by `columns` points; `round` joins its two sides. */
-  sheet(rows: number, columns: number, round: boolean, at: (row: number, column: number, colour: Color) => { x: number; y: number; z: number; weights: Weights; grain?: Grain }, kind = CLOTH_KIND) {
+  sheet(
+    rows: number,
+    columns: number,
+    round: boolean,
+    at: (row: number, column: number, colour: Color) => { x: number; y: number; z: number; weights: Weights; grain?: Grain },
+    kind = CLOTH_KIND,
+  ) {
     const first = this.position.length / 3;
     for (let row = 0; row < rows; row++) {
       for (let column = 0; column < columns; column++) {
@@ -306,12 +323,24 @@ export class Wardrobe {
   /** A ball of rings whose pole points along +z, so that rings can be painted as an eye. */
   ball(x: number, y: number, z: number, r: number, rings: readonly { angle: number; colour: Color }[], weights: Weights) {
     const round = 20;
-    this.sheet(rings.length, round, true, (row, column, colour) => {
-      const { angle, colour: own } = rings[row];
-      const turn = (column / round) * 2 * PI;
-      colour.copy(own);
-      return { x: x + r * sin(angle) * cos(turn), y: y + r * sin(angle) * sin(turn), z: z + r * cos(angle), weights, grain: [sin(angle) * cos(turn), sin(angle) * sin(turn), cos(angle), 0] };
-    }, EYE_KIND);
+    this.sheet(
+      rings.length,
+      round,
+      true,
+      (row, column, colour) => {
+        const { angle, colour: own } = rings[row];
+        const turn = (column / round) * 2 * PI;
+        colour.copy(own);
+        return {
+          x: x + r * sin(angle) * cos(turn),
+          y: y + r * sin(angle) * sin(turn),
+          z: z + r * cos(angle),
+          weights,
+          grain: [sin(angle) * cos(turn), sin(angle) * sin(turn), cos(angle), 0],
+        };
+      },
+      EYE_KIND,
+    );
   }
 
   finish(): BufferGeometry {
@@ -330,7 +359,8 @@ export class Wardrobe {
 
 function weightsOf(bare: Bare, point: number): Weights {
   const weights: [number, number][] = [];
-  for (let slot = 0; slot < 4; slot++) if (bare.skinWeight[point * 4 + slot] > 0) weights.push([bare.skinIndex[point * 4 + slot], bare.skinWeight[point * 4 + slot]]);
+  for (let slot = 0; slot < 4; slot++)
+    if (bare.skinWeight[point * 4 + slot] > 0) weights.push([bare.skinIndex[point * 4 + slot], bare.skinWeight[point * 4 + slot]]);
   return weights;
 }
 
@@ -380,7 +410,11 @@ function cutTrims(trims: readonly Trim[], piece: { position: number[]; rest: num
         else if (above === 0) done.push(triangle);
         else {
           const sides: [number[], number[]] = [[], []];
-          for (const [from, to] of [[a, b], [b, c], [c, a]]) {
+          for (const [from, to] of [
+            [a, b],
+            [b, c],
+            [c, a],
+          ]) {
             sides[value(from) > 0 ? 0 : 1].push(from);
             if (value(from) > 0 !== value(to) > 0) for (const side of sides) side.push(cut(from, to));
           }

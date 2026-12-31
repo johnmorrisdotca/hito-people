@@ -1,7 +1,27 @@
-/** A place on the floor, in metres. With no `place` of your own these are your scene's x and z. */
+/**
+ * A place on the floor, in metres. With no `place` of your own these are your scene's x and z.
+ *
+ * @example
+ * ```ts
+ * import { type Spot } from "@johnmorrisdotca/hito-people";
+ *
+ * const door: Spot = [-7, 4];
+ * console.log(door[0]);
+ * ```
+ */
 export type Spot = readonly [x: number, z: number];
 
-/** A moving walkway. Riders step on at `from` and off at `to`. */
+/**
+ * A moving walkway. Riders step on at `from` and off at `to`.
+ *
+ * @example
+ * ```ts
+ * import { type Walkway } from "@johnmorrisdotca/hito-people";
+ *
+ * const walkway: Walkway = { from: [-5, 3], to: [5, 3], speed: 0.6 };
+ * console.log(walkway.speed);
+ * ```
+ */
 export interface Walkway {
   from: Spot;
   to: Spot;
@@ -9,6 +29,22 @@ export interface Walkway {
   speed: number;
 }
 
+/**
+ * The hall that visitors walk about: where they may go, what they look at and where they come in.
+ *
+ * @example
+ * ```ts
+ * import { createVisitors, type Floor } from "@johnmorrisdotca/hito-people";
+ *
+ * const floor: Floor = {
+ *   areas: [[[-6, 0], [6, 0], [6, 5], [-6, 5]]],
+ *   glass: [[[-6, 0], [6, 0]]],
+ *   avoid: [{ x: 0, z: 3, r: 0.5 }],
+ *   doors: [[-7, 4]],
+ * };
+ * console.log((await createVisitors({ count: 8, ...floor })).people.length);
+ * ```
+ */
 export interface Floor {
   /** Where people may walk: one or more outlines. Outlines that overlap join up. */
   areas: readonly (readonly Spot[])[];
@@ -91,10 +127,18 @@ export function nearestGlass(floor: Floor, x: number, z: number): { x: number; z
 
 /** A place along the glass, `part` of the way from 0 to 1 over all the windows together. */
 export function alongGlass(floor: Floor, part: number): { x: number; z: number; alongX: number; alongZ: number } {
-  const pieces = floor.glass.flatMap((line) => line.slice(1).map((to, i) => ({ from: line[i], to, long: Math.hypot(to[0] - line[i][0], to[1] - line[i][1]) || 1e-6 })));
+  const pieces = floor.glass.flatMap((line) =>
+    line.slice(1).map((to, i) => ({ from: line[i], to, long: Math.hypot(to[0] - line[i][0], to[1] - line[i][1]) || 1e-6 })),
+  );
   let left = part * pieces.reduce((sum, { long }) => sum + long, 0);
   for (const { from, to, long } of pieces) {
-    if (left <= long) return { x: from[0] + ((to[0] - from[0]) * left) / long, z: from[1] + ((to[1] - from[1]) * left) / long, alongX: (to[0] - from[0]) / long, alongZ: (to[1] - from[1]) / long };
+    if (left <= long)
+      return {
+        x: from[0] + ((to[0] - from[0]) * left) / long,
+        z: from[1] + ((to[1] - from[1]) * left) / long,
+        alongX: (to[0] - from[0]) / long,
+        alongZ: (to[1] - from[1]) / long,
+      };
     left -= long;
   }
   const last = pieces[pieces.length - 1];

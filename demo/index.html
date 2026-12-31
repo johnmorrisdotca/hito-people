@@ -1,34 +1,82 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Hito People · moving 3D people</title>
-<meta name="description" content="Moving 3D people for three.js: visitors, crowds, swimmers and scuba divers. Everything is made in code, with no files to host.">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./demo.css">
-</head>
-<body>
-<header class="top">
-<kazoku-page-header meta name="Hito People" name-ja="人 Hito People" what="Moving people in 3D" what-ja="3Dで動く人たち" description="Moving 3D people for three.js: visitors, crowds, swimmers and scuba divers. Everything is made in code, with no files to host." description-ja="three.jsで動く3Dの人たち。来館者、群衆、泳ぐ人、ダイバー。すべてコードで作るので、ファイルの配置は不要です。">Hito People</kazoku-page-header>
-<div class="tools"><kazoku-language-picker address></kazoku-language-picker><kazoku-theme-switch address></kazoku-theme-switch></div>
-</header>
-<main>
-  <h1 id="title-word">What they do</h1>
-  <fieldset id="scenes"></fieldset>
-  <div id="stage" role="img" aria-label="People"></div>
-  <p id="turn-word" class="hint">Drag to look round.</p>
-  <div class="bar">
-    <button type="button" class="fam-button" id="play">Pause</button>
-    <button type="button" class="fam-button" id="others-word">Other people</button>
-    <button type="button" class="fam-button" id="scare-word" hidden>Scare them</button>
-    <span id="person-options" hidden>
-      <label><span id="pose-word">Pose</span> <select id="pose"></select></label>
-      <label><span id="outfit-word">Clothes</span> <select id="outfit"></select></label>
-    </span>
-  </div>
-  <section><h2 id="use-word">Put it in your page</h2><kazoku-embed-panel id="use" kinds="module react vue svelte angular iframe" sizes="320 480 640" size="480" aspect="0.75" address></kazoku-embed-panel></section>
-</main>
-<kazoku-page-credits credits="Body: MakeHuman's base mesh, CC0." credits-ja="体の形：MakeHuman のベースメッシュ（CC0）。" href="https://github.com/johnmorrisdotca/hito-people/blob/main/NOTICE.md"></kazoku-page-credits>
-<script type="module" src="./demo.ts"></script>
-</body>
+  <head>
+    <!--family:head-->
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="family.css" />
+    <link rel="stylesheet" href="demo.css" />
+  </head>
+  <body>
+    <main>
+      <!--family:header-->
+      <!--family:tabs-->
+      <!--tab:browse-->
+      <h2 class="fam-sr" data-say="choose">Choose people</h2>
+      <div id="filter-bar">
+        <div class="search-row">
+          <input class="fam-field" autocomplete="off" type="search" id="find" data-say-label="find" data-say-placeholder="searchExample" aria-label="Search the people" />
+          <span id="result-count" role="status"></span>
+          <span id="none" hidden data-say="none">Nobody matches.</span>
+          <button type="button" class="fam-button" id="clear-filters" data-say="clear">Clear</button>
+        </div>
+        <div id="kind" role="group" data-say-label="kind">{{KINDS}}</div>
+      </div>
+      <div class="browse">
+        <section class="fam-panel stage" aria-labelledby="facts-name">
+          <hito-people id="scene" no-button></hito-people>
+          <div class="caption">
+            <h3 id="facts-name">Visitors in a hall</h3>
+            <p id="summary"></p>
+          </div>
+          <div class="tools">
+            <kazoku-view-controls id="turn" for="scene" tilt="0" tilt-max="60" zoom-min="0.6" zoom-max="6" layout="compact" zooming="focus"></kazoku-view-controls>
+            <p class="fam-fine" data-say="turnHint">Drag to look round. Pinch or scroll to zoom.</p>
+            <div class="fam-actions">
+              <button type="button" class="fam-button" id="play">Pause</button>
+              <button type="button" class="fam-button" id="others" data-say="others">Other people</button>
+              <button type="button" class="fam-button" id="scare" hidden data-say="scare">Scare them</button>
+              <button type="button" class="fam-button" id="save" data-say="save">Save picture</button>
+            </div>
+            <div class="wishes" id="wishes" hidden>
+              <label><span data-say="pose">Does</span><select class="fam-field" id="pose"></select></label>
+              <label><span data-say="outfit">Wears</span><select class="fam-field" id="outfit"></select></label>
+              <label><span data-say="clothes">Clothes</span><select class="fam-field" id="clothes"></select></label>
+              <label><span data-say="age">Age</span><select class="fam-field" id="age"></select></label>
+            </div>
+          </div>
+        </section>
+        <aside class="fam-panel chooser" aria-labelledby="choose-h">
+          <h3 class="fam-sr" id="choose-h" data-say="choose">Choose people</h3>
+          <div class="cards" id="cards" role="group" data-say-label="choose">{{CARDS}}</div>
+        </aside>
+      </div>
+      <div class="chosen">
+        <section class="fam-panel" aria-labelledby="details-h">
+          <h3 id="details-h" data-say="details">Details</h3>
+          <dl class="facts" id="facts"></dl>
+        </section>
+        <section class="fam-panel" aria-labelledby="code-h">
+          <h3 id="code-h" data-say="code">Use it in three.js</h3>
+          <pre><code id="import"></code></pre>
+          <div class="fam-actions"><button type="button" class="fam-button" data-primary="true" id="copy" data-family-copy="" data-say="copy">Copy</button></div>
+        </section>
+      </div>
+      <!--tab:sources-->
+      <p data-say="sourcesLede">What the people are made from. Nobody real is shown.</p>
+      <h2 class="fam-sr" data-say="sources">Where the people come from</h2>
+      <div class="sources" id="source-cards"></div>
+      <p class="fam-actions"><a class="fam-button" href="{{REPO}}/blob/main/NOTICE.md" data-say="notice">Notice and licence</a></p>
+      <!--tab:use-->
+      <p data-say="useLede">Put them in your own page.</p>
+      <!--family:install-->
+      <kazoku-embed-panel id="panel" heading kinds="html module react vue svelte angular iframe" sizes="320 480 640" size="480" aspect="0.75" docs-href="docs/"></kazoku-embed-panel>
+      <!--/family:tabs-->
+      <!--frame:credits-->
+      <!--family:unreviewed-->
+      <!--family:footer-->
+    </main>
+    <!--family:script-->
+    <script type="module" src="kazoku-parts.js"></script>
+    <script type="module" src="demo.js"></script>
+  </body>
 </html>

@@ -5,18 +5,48 @@ import { KEEPER_DOES, Keeper, type KeeperPlace } from "./keeper.ts";
 import { type Look, plain, type Shade } from "./look.ts";
 import type { KeeperLook } from "./skin.ts";
 
-export { KEEPER_DOES, KEEPER_DOES_NAMES, KEEPER_HEIGHT, Keeper, type KeeperDoes, type KeeperPlace } from "./keeper.ts";
+export { KEEPER_DOES, KEEPER_DOES_NAMES, KEEPER_HEIGHT, type KeeperDoes, type KeeperPlace } from "./keeper.ts";
 export type { Look, Point, Shade } from "./look.ts";
 export type { KeeperLook } from "./skin.ts";
 
+/**
+ * What these beings are called, in English and Japanese.
+ *
+ * @example
+ * ```ts
+ * import { KEEPER_NAME } from "@johnmorrisdotca/hito-people/aliens";
+ *
+ * console.log(KEEPER_NAME[0]);
+ * ```
+ */
 export const KEEPER_NAME = ["The Keepers", "守り手"] as const;
-/** The colours of their three houses. */
+/**
+ * The colours of their three houses.
+ *
+ * @example
+ * ```ts
+ * import { KEEPER_HOUSES } from "@johnmorrisdotca/hito-people/aliens";
+ *
+ * console.log(KEEPER_HOUSES.length);
+ * ```
+ */
 export const KEEPER_HOUSES: readonly KeeperLook[] = [
   { dark: "#38427a", pale: "#b9a6bd", glow: "#66f0ff" },
   { dark: "#1f4a52", pale: "#a9bfae", glow: "#8dffc8", blush: "#4a9a8c" },
   { dark: "#4a2540", pale: "#cfa99c", glow: "#ffc06a", blush: "#b0607a" },
 ];
 
+/**
+ * What `createKeepers` can be told. Everything has a default.
+ *
+ * @example
+ * ```ts
+ * import { createKeepers, type KeepersOptions } from "@johnmorrisdotca/hito-people/aliens";
+ *
+ * const options: KeepersOptions = { count: 5, seed: 2 };
+ * console.log((await createKeepers(options)).keepers.length);
+ * ```
+ */
 export interface KeepersOptions {
   /** How many, in a loose half circle that faces +z. Not used when `places` says where each one stands. */
   count?: number;
@@ -43,7 +73,20 @@ function halfCircle(count: number, random: Random): KeeperPlace[] {
   });
 }
 
-/** A group of Keepers, tall slow people from the floor of another sea. Add `group` to a scene and call `update` for every picture. */
+/**
+ * A group of Keepers. `createKeepers` makes it. Add `group` to a scene and call `update` for every picture.
+ *
+ * @param keepers - The beings in it.
+ *
+ * @example
+ * ```ts
+ * import { createKeepers, type Keepers } from "@johnmorrisdotca/hito-people/aliens";
+ *
+ * const keepers: Keepers = await createKeepers();
+ * keepers.update(0, 1 / 60);
+ * keepers.dispose();
+ * ```
+ */
 export class Keepers {
   readonly group = new Group();
   readonly keepers: readonly Keeper[];
@@ -60,6 +103,21 @@ export class Keepers {
   }
 }
 
+/**
+ * Makes a group of Keepers: tall, slow beings from the floor of another sea.
+ *
+ * @param options - How many there are, or where each one stands, and what they look at.
+ * @returns The group, once its shape is made.
+ *
+ * @example
+ * ```ts
+ * import { createKeepers } from "@johnmorrisdotca/hito-people/aliens";
+ *
+ * const keepers = await createKeepers({ count: 2, seed: 3 });
+ * keepers.update(0, 1 / 60);
+ * console.log(keepers.keepers.length);
+ * ```
+ */
 export async function createKeepers({ count = 3, places, look = () => null, seed = 1, random = seeded(seed), shade = plain }: KeepersOptions = {}) {
   const shape = await keeperGeometry();
   return new Keepers((places ?? halfCircle(count, random)).map((place) => new Keeper(shape, place, look, shade)));

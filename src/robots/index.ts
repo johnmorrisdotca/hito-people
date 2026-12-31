@@ -7,13 +7,43 @@ import { type Look, plain, type Shade } from "./look.ts";
 import { Metals } from "./metal.ts";
 import { type CleanerPlace, Feeder, type FeederPlace, FloorPolisher, GlassCleaner, type PolisherPlace } from "./tools.ts";
 
-export type { P3 } from "./build.ts";
-export { Heron, type HeronPlace } from "./heron.ts";
+export type { HeronPlace } from "./heron.ts";
 export type { Look, Point, Shade } from "./look.ts";
-export { type CleanerPlace, Feeder, type FeederPlace, FloorPolisher, GlassCleaner, type PolisherPlace } from "./tools.ts";
+export type { CleanerPlace, FeederPlace, PolisherPlace } from "./tools.ts";
 
+/**
+ * The kinds of robots.
+ *
+ * @example
+ * ```ts
+ * import { ROBOTS } from "@johnmorrisdotca/hito-people/robots";
+ *
+ * console.log(ROBOTS.join(", "));
+ * ```
+ */
 export const ROBOTS = ["heron", "cleaner", "feeder", "polisher"] as const;
+/**
+ * One of the kinds in `ROBOTS`.
+ *
+ * @example
+ * ```ts
+ * import { ROBOT_NAMES, type RobotKind } from "@johnmorrisdotca/hito-people/robots";
+ *
+ * const kind: RobotKind = "cleaner";
+ * console.log(ROBOT_NAMES[kind][0]);
+ * ```
+ */
 export type RobotKind = (typeof ROBOTS)[number];
+/**
+ * The name of every kind of robot, in English and Japanese.
+ *
+ * @example
+ * ```ts
+ * import { ROBOT_NAMES } from "@johnmorrisdotca/hito-people/robots";
+ *
+ * console.log(ROBOT_NAMES.polisher[0]);
+ * ```
+ */
 export const ROBOT_NAMES: Record<RobotKind, readonly [english: string, japanese: string]> = {
   heron: ["Heron, a walker on three legs", "サギ型ロボット（三本足）"],
   cleaner: ["Glass cleaner", "ガラスみがきロボット"],
@@ -21,6 +51,20 @@ export const ROBOT_NAMES: Record<RobotKind, readonly [english: string, japanese:
   polisher: ["Floor polisher", "床みがきロボット"],
 };
 
+/**
+ * What `createRobots` can be told. Everything has a default.
+ *
+ * @example
+ * ```ts
+ * import { createRobots, type RobotsOptions } from "@johnmorrisdotca/hito-people/robots";
+ *
+ * const options: RobotsOptions = {
+ *   count: 0,
+ *   polishers: [{ path: [[0, 0, 0], [2, 0, 0], [2, 0, 2], [0, 0, 2]], seconds: 40 }],
+ * };
+ * console.log(createRobots(options).group.children.length);
+ * ```
+ */
 export interface RobotsOptions {
   /** How many herons, in a loose row that faces +z. Not used when `herons` says where each one stands. */
   count?: number;
@@ -47,14 +91,38 @@ const row = (count: number, random: Random): HeronPlace[] =>
     seed: 1 + random() * 9,
   }));
 
-/** Robots that look after a place where nobody lives. Add `group` to a scene and call `update` for every picture. */
+/**
+ * Robots that look after a place where nobody lives. Add `group` to a scene and call `update` for every picture.
+ *
+ * @param options - Which robots there are, where they work and what they look at.
+ *
+ * @example
+ * ```ts
+ * import { Robots } from "@johnmorrisdotca/hito-people/robots";
+ *
+ * const robots = new Robots({ count: 1 });
+ * robots.update(0, 1 / 60);
+ * robots.dispose();
+ * ```
+ */
 export class Robots {
   readonly group = new Group();
   readonly herons: readonly Heron[];
   private metals: Metals;
   private others: readonly { group: Group; update(step: number): void }[];
   constructor(options: RobotsOptions) {
-    const { count = 3, seed = 1, random = seeded(seed), herons, asleep = [], cleaners = [], feeders = [], polishers = [], look = () => null, shade = plain } = options;
+    const {
+      count = 3,
+      seed = 1,
+      random = seeded(seed),
+      herons,
+      asleep = [],
+      cleaners = [],
+      feeders = [],
+      polishers = [],
+      look = () => null,
+      shade = plain,
+    } = options;
     const metals = new Metals(shade, options.shell);
     this.metals = metals;
     const places = herons ?? row(count, random);
@@ -78,4 +146,19 @@ export class Robots {
   }
 }
 
+/**
+ * Makes robots that look after a place.
+ *
+ * @param options - Which robots there are, where they work and what they look at.
+ * @returns The robots, ready to add to a scene.
+ *
+ * @example
+ * ```ts
+ * import { createRobots } from "@johnmorrisdotca/hito-people/robots";
+ *
+ * const robots = createRobots({ count: 2 });
+ * robots.update(0, 1 / 60);
+ * console.log(robots.group.children.length);
+ * ```
+ */
 export const createRobots = (options: RobotsOptions = {}) => new Robots(options);

@@ -1,4 +1,25 @@
-import { CatmullRomCurve3, CircleGeometry, Color, CylinderGeometry, DoubleSide, ExtrudeGeometry, Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Path, Shape, ShapeGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3 } from "three";
+import {
+  CatmullRomCurve3,
+  CircleGeometry,
+  Color,
+  CylinderGeometry,
+  DoubleSide,
+  ExtrudeGeometry,
+  Group,
+  LatheGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  MeshPhysicalMaterial,
+  MeshStandardMaterial,
+  Path,
+  Shape,
+  ShapeGeometry,
+  SphereGeometry,
+  TorusGeometry,
+  TubeGeometry,
+  Vector2,
+  Vector3,
+} from "three";
 import type { BufferGeometry, Material, MeshStandardMaterialParameters } from "three";
 import type { Shade } from "../gear.ts";
 import type { Bones } from "../poses.ts";
@@ -26,7 +47,10 @@ export function materials({ fins, tank }: GearColours, shade: Shade) {
     fin: make({ color: fins, roughness: 0.42, vertexColors: true, side: DoubleSide }, "fin"),
     mask: make({ color: fins, roughness: 0.4 }, "mask"),
     tank: make({ color: tank, roughness: 0.34, metalness: 0.35 }, "tank"),
-    glass: shade(new MeshPhysicalMaterial({ color: "#35505c", roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.42, envMapIntensity: 2.4, clearcoat: 1 }), { key: "hito-diver-glass" }),
+    glass: shade(
+      new MeshPhysicalMaterial({ color: "#35505c", roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.42, envMapIntensity: 2.4, clearcoat: 1 }),
+      { key: "hito-diver-glass" },
+    ),
   };
 }
 type Materials = ReturnType<typeof materials>;
@@ -47,7 +71,8 @@ function hang(bones: Bones, bone: BoneName, thing: Mesh, x: number, y: number, z
 
 /** The weights and buckles on the belt, and the clips of the jacket. */
 export function addWeights(bones: Bones, { black, chrome }: Materials) {
-  for (const x of [-0.074, -0.045, 0.045, 0.074]) hang(bones, "root", part(curl(box(0.024, 0.034, 0.016, 0.005), 3), black), x, 0.569, abs(x) > 0.06 ? 0.058 : 0.083);
+  for (const x of [-0.074, -0.045, 0.045, 0.074])
+    hang(bones, "root", part(curl(box(0.024, 0.034, 0.016, 0.005), 3), black), x, 0.569, abs(x) > 0.06 ? 0.058 : 0.083);
   hang(bones, "root", part(box(0.03, 0.026, 0.01, 0.004), chrome), 0, 0.569, 0.098);
   hang(bones, "spine03", part(box(0.034, 0.02, 0.01, 0.004), black), 0, 0.665, 0.112);
   hang(bones, BACK, part(box(0.026, 0.014, 0.008, 0.003), black), 0, 0.755, 0.098);
@@ -59,7 +84,19 @@ const THICK = 0.0525;
 
 /** The tank with its boot, bands, valve and first stage. */
 export function addTank(bones: Bones, { black, rubber, chrome, tank }: Materials) {
-  const outline = [[0, -0.19], [0.03, -0.19], [0.046, -0.183], [THICK, -0.168], [THICK, 0.115], [0.049, 0.14], [0.038, 0.16], [0.022, 0.172], [0.016, 0.178], [0.016, 0.19], [0, 0.19]].map(([x, y]) => new Vector2(x, y));
+  const outline = [
+    [0, -0.19],
+    [0.03, -0.19],
+    [0.046, -0.183],
+    [THICK, -0.168],
+    [THICK, 0.115],
+    [0.049, 0.14],
+    [0.038, 0.16],
+    [0.022, 0.172],
+    [0.016, 0.178],
+    [0.016, 0.19],
+    [0, 0.19],
+  ].map(([x, y]) => new Vector2(x, y));
   const on = (thing: Mesh, x: number, y: number, z = BEHIND) => hang(bones, BACK, thing, x, y, z);
   on(part(new LatheGeometry(outline, 40), tank), 0, 0.69);
   on(part(tube(THICK + 0.003, THICK + 0.002, 0.052, 40), rubber), 0, 0.523);
@@ -89,7 +126,14 @@ export function addMask(bones: Bones, { black, rubber, chrome, mask, glass }: Ma
   const [eye, front] = [0.934, 0.1115];
   const frame = maskLine(new Shape(), 0.049, 0.031);
   frame.holes.push(maskLine(new Path(), 0.042, 0.0245));
-  hang(bones, "head", part(curl(new ExtrudeGeometry(frame, { depth: 0.01, bevelSize: 0.0018, bevelThickness: 0.002, bevelSegments: 3, curveSegments: 14 }), 7), mask), 0, eye, front - 0.004);
+  hang(
+    bones,
+    "head",
+    part(curl(new ExtrudeGeometry(frame, { depth: 0.01, bevelSize: 0.0018, bevelThickness: 0.002, bevelSegments: 3, curveSegments: 14 }), 7), mask),
+    0,
+    eye,
+    front - 0.004,
+  );
   const skirt = maskLine(new Shape(), 0.05, 0.032);
   skirt.holes.push(maskLine(new Path(), 0.043, 0.0255));
   hang(bones, "head", part(curl(new ExtrudeGeometry(skirt, { depth: 0.024, bevelEnabled: false, curveSegments: 14 }), 8.5), rubber), 0, eye, front - 0.028);

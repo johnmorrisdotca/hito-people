@@ -9,7 +9,15 @@ const { sin, atan2, hypot, min, max, abs } = Math;
 const RESTS = ["hang", "crossed", "behind", "pockets", "chin", "hips", "hang"] as const;
 const CHILD_RESTS = ["hang", "hang", "behind", "hips"] as const;
 /** How many seconds arms stay up. */
-const HELD: Partial<Record<Gesture, readonly [least: number, more: number]>> = { film: [3, 2.5], touch: [2, 2], hair: [1.4, 1], cheer: [2.5, 3.5], clap: [2, 2], chin: [2, 2.5], text: [2.5, 2.5] };
+const HELD: Partial<Record<Gesture, readonly [least: number, more: number]>> = {
+  film: [3, 2.5],
+  touch: [2, 2],
+  hair: [1.4, 1],
+  cheer: [2.5, 3.5],
+  clap: [2, 2],
+  chin: [2, 2.5],
+  text: [2.5, 2.5],
+};
 
 /** Picks the next thing to do for somebody who stands. Arms that were up come down first, and friends don't do the same. */
 function choose(party: Party, one: Someone, friend: Someone | undefined, random: Random) {
@@ -48,7 +56,9 @@ function choose(party: Party, one: Someone, friend: Someone | undefined, random:
       friend.until = max(friend.until, one.until * 0.8);
     }
   } else {
-    const free = (one.child ? CHILD_RESTS : RESTS).filter((gesture) => gesture === "hang" || (gesture !== one.gesture && (rested || gesture !== "chin") && !others(gesture)));
+    const free = (one.child ? CHILD_RESTS : RESTS).filter(
+      (gesture) => gesture === "hang" || (gesture !== one.gesture && (rested || gesture !== "chin") && !others(gesture)),
+    );
     start(pick(free, random));
     one.quiet = true;
   }

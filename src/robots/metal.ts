@@ -37,12 +37,15 @@ export class Metals {
   private lights = new Map<number, THREE.MeshBasicMaterial>();
   constructor(shade: Shade, shell = "#d9dad4") {
     const made = {
-    shell: shade(worn(shell, 0.3, 0, { dirt: 0.22, clear: 0.7 }), { key: "hito-robot-metal" }),
-    dark: shade(worn("#23272c", 0.46, 0.55, { dirt: 0.3 }), { key: "hito-robot-metal" }),
-    steel: shade(worn("#a4abb1", 0.28, 1, { dirt: 0.35 }), { key: "hito-robot-metal" }),
-    rubber: shade(worn("#111214", 0.85, 0, { dirt: 0.2 }), { key: "hito-robot-metal" }),
-    copper: shade(worn("#b06a3c", 0.32, 1, { dirt: 0.4 }), { key: "hito-robot-metal" }),
-    lens: shade(new THREE.MeshPhysicalMaterial({ color: "#05070b", roughness: 0.04, clearcoat: 1, iridescence: 0.5, iridescenceIOR: 1.8, envMapIntensity: 2 }), { key: "hito-robot-lens" }),
+      shell: shade(worn(shell, 0.3, 0, { dirt: 0.22, clear: 0.7 }), { key: "hito-robot-metal" }),
+      dark: shade(worn("#23272c", 0.46, 0.55, { dirt: 0.3 }), { key: "hito-robot-metal" }),
+      steel: shade(worn("#a4abb1", 0.28, 1, { dirt: 0.35 }), { key: "hito-robot-metal" }),
+      rubber: shade(worn("#111214", 0.85, 0, { dirt: 0.2 }), { key: "hito-robot-metal" }),
+      copper: shade(worn("#b06a3c", 0.32, 1, { dirt: 0.4 }), { key: "hito-robot-metal" }),
+      lens: shade(
+        new THREE.MeshPhysicalMaterial({ color: "#05070b", roughness: 0.04, clearcoat: 1, iridescence: 0.5, iridescenceIOR: 1.8, envMapIntensity: 2 }),
+        { key: "hito-robot-lens" },
+      ),
     };
     this.shell = made.shell;
     this.dark = made.dark;

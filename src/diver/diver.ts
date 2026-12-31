@@ -1,3 +1,4 @@
+import type { Stroke } from "../names.ts";
 import { Color, DoubleSide, Group, MathUtils, MeshStandardMaterial, Vector3 } from "three";
 import type { BufferGeometry, Mesh, Object3D, SkinnedMesh } from "three";
 import { type Body, loadBody } from "../body.ts";
@@ -15,18 +16,41 @@ import { cloth, jacket, weightBelt, wetsuit } from "./suit.ts";
 const { sin, cos, max, PI } = Math;
 const { lerp, smoothstep } = MathUtils;
 
-export const STROKES = ["flutter", "frog", "hover"] as const;
-export type Stroke = (typeof STROKES)[number];
-export const STROKE_NAMES: Record<Stroke, readonly [english: string, japanese: string]> = {
-  flutter: ["Flutter kick", "バタ足"],
-  frog: ["Frog kick", "あおり足"],
-  hover: ["Hovering", "その場に浮く"],
-};
-
+/**
+ * What a diver can do with the arms.
+ *
+ * @example
+ * ```ts
+ * import { DIVER_ARMS } from "@johnmorrisdotca/hito-people";
+ *
+ * console.log(DIVER_ARMS.join(", "));
+ * ```
+ */
 export const DIVER_ARMS = ["back", "folded", "lamp"] as const;
-/** Along the body, folded in front, or the right hand holding a lamp out. */
+/**
+ * Along the body, folded in front, or the right hand holding a lamp out.
+ *
+ * @example
+ * ```ts
+ * import { type DiverArms } from "@johnmorrisdotca/hito-people";
+ *
+ * const arms: DiverArms = "folded";
+ * console.log(arms);
+ * ```
+ */
 export type DiverArms = (typeof DIVER_ARMS)[number];
 
+/**
+ * What `createDiver` can be told. Everything has a default.
+ *
+ * @example
+ * ```ts
+ * import { createDiver, type DiverOptions } from "@johnmorrisdotca/hito-people";
+ *
+ * const options: DiverOptions = { fins: "#e0a32c", height: 1.8 };
+ * console.log((await createDiver(options)).height);
+ * ```
+ */
 export interface DiverOptions {
   /** In the units of your scene; metres unless you choose otherwise. */
   height?: number;
@@ -45,7 +69,18 @@ export interface DiverOptions {
   shade?: Shade;
 }
 
-/** What a diver does at one moment. */
+/**
+ * What a diver does at one moment.
+ *
+ * @example
+ * ```ts
+ * import { createDiver, type DiverMoment } from "@johnmorrisdotca/hito-people";
+ *
+ * const moment: DiverMoment = { time: 3, stroke: "frog", kick: Math.PI, power: 0.6 };
+ * const diver = await createDiver();
+ * diver.pose(moment);
+ * ```
+ */
 export interface DiverMoment {
   /** Seconds since the start. */
   time: number;
@@ -62,12 +97,33 @@ export interface DiverMoment {
   arms?: DiverArms;
 }
 
-/** How long a breath takes in seconds, and the part of it that goes out. */
+/**
+ * How long a breath takes in seconds, and the part of it that goes out.
+ *
+ * @example
+ * ```ts
+ * import { BREATH } from "@johnmorrisdotca/hito-people";
+ *
+ * console.log(BREATH.seconds);
+ * ```
+ */
 export const BREATH = { seconds: 5.6, from: 0.42, to: 0.84 } as const;
 
 /**
  * A scuba diver: suit, hood, mask, regulator, buoyancy jacket, tank and long fins. Put `root` where the diver is: the head points along +x, and the back is up.
  * `swim` moves everything from the time alone; `pose` lets you say what the legs, the lungs and the head do.
+ *
+ * @param shape - The figure, from `loadBody`.
+ * @param options - The colours, the height and the lamp.
+ *
+ * @example
+ * ```ts
+ * import { Diver, loadBody } from "@johnmorrisdotca/hito-people";
+ *
+ * const diver = new Diver(await loadBody(), { seed: 2 });
+ * diver.swim(1.5);
+ * console.log(diver.mouth.length() > 0);
+ * ```
  */
 export class Diver {
   readonly root = new Group();
@@ -99,7 +155,11 @@ export class Diver {
     const joined = makeBones();
     const { bones } = joined;
     this.bones = bones;
-    const colours = { suit: new Color(options.suit ?? "#1b222c"), accent: new Color(options.accent ?? "#2a6fb0"), skin: new Color(options.skin ?? pick(SKIN, random)) };
+    const colours = {
+      suit: new Color(options.suit ?? "#1b222c"),
+      accent: new Color(options.accent ?? "#2a6fb0"),
+      skin: new Color(options.skin ?? pick(SKIN, random)),
+    };
     const wear = (geometry: BufferGeometry, roughness: number, key: string, double = false) => {
       const material = shade(new MeshStandardMaterial({ vertexColors: true, roughness, ...(double && { side: DoubleSide }) }), { key: `hito-diver-${key}` });
       const { mesh } = onBones(geometry, material, joined);
@@ -127,7 +187,15 @@ export class Diver {
   /** Where the legs and the lungs are at `time`, in seconds, for a diver who keeps swimming. */
   swim(time: number, { stroke = "flutter", arms = this.lamp ? "lamp" : "folded" }: { stroke?: Stroke; arms?: DiverArms } = {}) {
     const pace = stroke === "frog" ? 2.2 : 3.1;
-    this.pose({ time: time + this.phase, stroke, arms, kick: time * pace + this.phase, power: 0.8, air: (time / BREATH.seconds + this.phase / (2 * PI)) % 1, side: 0.25 * sin(time * 0.31 + this.phase) });
+    this.pose({
+      time: time + this.phase,
+      stroke,
+      arms,
+      kick: time * pace + this.phase,
+      power: 0.8,
+      air: (time / BREATH.seconds + this.phase / (2 * PI)) % 1,
+      side: 0.25 * sin(time * 0.31 + this.phase),
+    });
   }
 
   pose({ time, stroke, kick, power = 1, air = 0, up = 0, side = 0, arms = "back" }: DiverMoment) {
@@ -152,7 +220,13 @@ export class Diver {
         const draw = smoothstep(round, 0, 0.3) * (1 - smoothstep(round, 0.34, 0.52));
         const wide = smoothstep(round, 0.28, 0.4) * (1 - smoothstep(round, 0.44, 0.6));
         const shut = smoothstep(round, 0.42, 0.58) * (1 - smoothstep(round, 0.7, 0.95));
-        leg(lerp(0.02, -0.5, draw * power), 0.06 + 0.34 * power * max(draw * 0.7, wide) - 0.03 * shut, lerp(0.62, 1.65, draw * power) - 0.42 * shut * power, lerp(0.95, 0.12, max(draw, wide) * power), 0.75 * power * max(draw, wide));
+        leg(
+          lerp(0.02, -0.5, draw * power),
+          0.06 + 0.34 * power * max(draw * 0.7, wide) - 0.03 * shut,
+          lerp(0.62, 1.65, draw * power) - 0.42 * shut * power,
+          lerp(0.95, 0.12, max(draw, wide) * power),
+          0.75 * power * max(draw, wide),
+        );
         fin.flex(-0.55 * power * wide + 0.25 * power * draw - 0.45 * power * shut, -0.3 * power * shut);
       } else {
         const now = time * 0.9 + half;
@@ -198,5 +272,19 @@ export class Diver {
   }
 }
 
-/** Loads the figure and makes one diver. */
+/**
+ * Loads the figure and makes a scuba diver.
+ *
+ * @param options - The colours, the height and the lamp.
+ * @returns The diver. Add its `root` to a scene.
+ *
+ * @example
+ * ```ts
+ * import { createDiver } from "@johnmorrisdotca/hito-people";
+ *
+ * const diver = await createDiver({ suit: "#1b222c", lamp: true });
+ * diver.swim(2);
+ * console.log(diver.height);
+ * ```
+ */
 export const createDiver = async (options?: DiverOptions): Promise<Diver> => new Diver(await loadBody(), options);

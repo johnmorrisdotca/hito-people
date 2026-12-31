@@ -82,7 +82,11 @@ export function wetsuit(cut: Cloth, { suit, accent, skin }: SuitColours): Buffer
 }
 
 /** A second skin over the trunk. `thick` says how far it stands off, or 0 where there is none. */
-function second(cut: Cloth, thick: (x: number, y: number, z: number) => number, paint: (x: number, y: number, z: number, colour: Color) => void): BufferGeometry {
+function second(
+  cut: Cloth,
+  thick: (x: number, y: number, z: number) => number,
+  paint: (x: number, y: number, z: number, colour: Color) => void,
+): BufferGeometry {
   const { index, count } = cut.bare;
   const there = new Uint8Array(count);
   const [position, colours] = puff(cut, (x, y, z, point, colour) => {
@@ -119,4 +123,9 @@ export function jacket(cut: Cloth, accent: Color): BufferGeometry {
   );
 }
 
-export const weightBelt = (cut: Cloth) => second(cut, (_x, y) => (y > 0.553 && y < 0.585 ? 0.009 : 0), (_x, _y, _z, colour) => colour.set("#0d0f12"));
+export const weightBelt = (cut: Cloth) =>
+  second(
+    cut,
+    (_x, y) => (y > 0.553 && y < 0.585 ? 0.009 : 0),
+    (_x, _y, _z, colour) => colour.set("#0d0f12"),
+  );

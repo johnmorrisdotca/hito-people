@@ -1,6 +1,21 @@
 import { Vector3 } from "three";
 import { describe, expect, test } from "vitest";
-import { applyPose, BONES, BUILDS, createPerson, dress, HAIRCUTS, JOINTS, loadBody, OUTFIT_NAMES, OUTFITS, PARENTS, POSE_NAMES, POSES, seeded } from "../src/index.ts";
+import {
+  applyPose,
+  BONES,
+  BUILDS,
+  createPerson,
+  dress,
+  HAIRCUTS,
+  JOINTS,
+  loadBody,
+  OUTFIT_NAMES,
+  OUTFITS,
+  PARENTS,
+  POSE_NAMES,
+  POSES,
+  seeded,
+} from "../src/index.ts";
 import { makeBones } from "../src/person.ts";
 
 const finite = (list: ArrayLike<number>) => Array.prototype.every.call(list, Number.isFinite);

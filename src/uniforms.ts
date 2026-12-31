@@ -1,3 +1,4 @@
+import { JOBS, type Job, type Uniform, UNIFORMS } from "./names.ts";
 import { Color } from "three";
 import { addShoes, type Model, neck, skirt, top, trousers } from "./cloth.ts";
 import { bone, downArm, LOWER, step, UPPER } from "./measure.ts";
@@ -6,26 +7,6 @@ import { around, girth, type Stitch, type Trim, type Wardrobe } from "./shell.ts
 
 const { min, max, abs, sin, cos, PI } = Math;
 
-/** Designs of our own: three for the crews of starships, and two for a cruise ship. */
-export const UNIFORMS = ["garden", "thunder", "harbour", "officer", "deck"] as const;
-export type Uniform = (typeof UNIFORMS)[number];
-export const UNIFORM_NAMES: Record<Uniform, readonly [english: string, japanese: string]> = {
-  garden: ["Wrapped jacket", "作務衣風の上着"],
-  thunder: ["Jacket with a bolt", "稲妻の上着"],
-  harbour: ["Tunic with waves", "青海波の上衣"],
-  officer: ["Ship's officer in white", "船の士官（白服）"],
-  deck: ["Deck crew", "甲板員"],
-};
-
-export const JOBS = ["pilot", "engineer", "gardener", "medic", "host"] as const;
-export type Job = (typeof JOBS)[number];
-export const JOB_NAMES: Record<Job, readonly [english: string, japanese: string]> = {
-  pilot: ["Pilot", "操縦士"],
-  engineer: ["Engineer", "技師"],
-  gardener: ["Gardener", "庭師"],
-  medic: ["Medic", "医師"],
-  host: ["Host", "案内係"],
-};
 const JOB_COLOURS: Record<Job, string> = { pilot: "#2f6fc4", engineer: "#e08a1e", gardener: "#3f9a4c", medic: "#d8485a", host: "#8a55b5" };
 
 interface Design {
@@ -66,7 +47,11 @@ const DESIGNS: Record<Uniform, Design> = {
     belt: { from: 0.625, to: 0.59, colour: "#2c4a38" },
     edge: "job",
     // the left side lies over the right, down to the belt
-    trims: (job) => [{ colour: job, inside: [front, trunk, ({ x, y }) => x - 0.058 + (0.84 - y) * 0.46, ({ x, y }) => 0.032 - (0.84 - y) * 0.46 + 0.052 - x] }, collar(job, 0.016), sleeves(job, 0.76, 2)],
+    trims: (job) => [
+      { colour: job, inside: [front, trunk, ({ x, y }) => x - 0.058 + (0.84 - y) * 0.46, ({ x, y }) => 0.032 - (0.84 - y) * 0.46 + 0.052 - x] },
+      collar(job, 0.016),
+      sleeves(job, 0.76, 2),
+    ],
   },
   thunder: {
     jacket: "#343a48",
@@ -82,7 +67,12 @@ const DESIGNS: Record<Uniform, Design> = {
         const middle = down < 0.42 ? 0.088 - down * 0.25 : down < 0.56 ? -0.017 + (down - 0.42) * 0.43 : 0.043 - (down - 0.56) * 0.3;
         return (z > 0.012 ? x : -x) - middle;
       };
-      return [{ colour: job, inside: [trunk, (at) => line(at) + 0.012, (at) => 0.012 - line(at)] }, collar(cream, 0.012), sleeves(job, 0.24, 0.3), sleeves(job, 0.33, 0.35)];
+      return [
+        { colour: job, inside: [trunk, (at) => line(at) + 0.012, (at) => 0.012 - line(at)] },
+        collar(cream, 0.012),
+        sleeves(job, 0.24, 0.3),
+        sleeves(job, 0.33, 0.35),
+      ];
     },
   },
   harbour: {
@@ -139,7 +129,16 @@ function cap(wardrobe: Wardrobe, model: Model, colours: NonNullable<Design["cap"
   const skull = [[bone("head"), 1]] as const;
   const columns = bare.count > 5000 ? 40 : 16;
   // Upwards: the band, twice where the colour changes, the crown that stands out over it, and the flat top.
-  const rows = [[0.958, 0.014, 1], [0.976, 0.0145, 1], [0.976, 0.0147, 0], [0.994, 0.024, 0], [1.006, 0.025, 0], [1.016, 0.016, 0], [1.021, -0.03, 0], [1.022, -0.2, 0]] as const;
+  const rows = [
+    [0.958, 0.014, 1],
+    [0.976, 0.0145, 1],
+    [0.976, 0.0147, 0],
+    [0.994, 0.024, 0],
+    [1.006, 0.025, 0],
+    [1.016, 0.016, 0],
+    [1.021, -0.03, 0],
+    [1.022, -0.2, 0],
+  ] as const;
   const rim = size(0.965);
   wardrobe.sheet(rows.length, columns, true, (row, column, into) => {
     const [y, off, banded] = rows[row];
@@ -160,23 +159,46 @@ function cap(wardrobe: Wardrobe, model: Model, colours: NonNullable<Design["cap"
 }
 
 /** @internal Dresses somebody in a uniform. */
-export function uniform(wardrobe: Wardrobe, model: Model, look: { uniform?: Uniform; job?: Job }, skin: (point: number, into: Color) => number, random: Random) {
+export function uniform(
+  wardrobe: Wardrobe,
+  model: Model,
+  look: { uniform?: Uniform; job?: Job },
+  skin: (point: number, into: Color) => number,
+  random: Random,
+) {
   const { bare, arm, down } = model;
   const design = DESIGNS[look.uniform ?? pick(UNIFORMS, random)];
   const job = new Color(JOB_COLOURS[look.job ?? pick(JOBS, random)]);
   const sleeve = (UPPER + LOWER - 0.012) * design.sleeve;
   const jacket = new Color(design.jacket);
   const belt = design.belt && { ...design.belt, colour: design.belt.colour ? new Color(design.belt.colour) : job };
-  const trims = [...design.trims(job), ...(belt ? [{ colour: belt.colour, inside: [trunk, ({ y }: Stitch) => belt.from - y, ({ y }: Stitch) => y - belt.to] }] : [])];
+  const trims = [
+    ...design.trims(job),
+    ...(belt ? [{ colour: belt.colour, inside: [trunk, ({ y }: Stitch) => belt.from - y, ({ y }: Stitch) => y - belt.to] }] : []),
+  ];
   wardrobe.wear(bare, top(model, { colour: jacket, sleeve, hem: max(0.47, design.hem), open: 0, bulk: 0.0095, front: -1, trims }));
-  if (design.hem < 0.47) skirt(wardrobe, model, jacket, 0.6, design.hem, 0.006, { colour: design.edge === "job" ? job : new Color(design.edge), from: design.hem + 0.022 }, belt && { colour: belt.colour, to: belt.to });
+  if (design.hem < 0.47)
+    skirt(
+      wardrobe,
+      model,
+      jacket,
+      0.6,
+      design.hem,
+      0.006,
+      { colour: design.edge === "job" ? job : new Color(design.edge), from: design.hem + 0.022 },
+      belt && { colour: belt.colour, to: belt.to },
+    );
   wardrobe.wear(bare, trousers(model, new Color(design.trousers), design.long, 0.515, 0.036));
   addShoes(wardrobe, model, new Color(design.shoes), false);
   if (design.cap) cap(wardrobe, model, design.cap);
-  wardrobe.skin(bare, (point) => {
-    const [, y, z] = model.at(point);
-    if (arm[point] > 0.5) return down[point] < sleeve - 0.03;
-    if (y > 0.51) return neck(0.034, y, z) > 0;
-    return y < 0.034 || y > min(0.5, design.long + 0.02);
-  }, skin);
+  wardrobe.skin(
+    bare,
+    (point) => {
+      const [, y, z] = model.at(point);
+      if (arm[point] > 0.5) return down[point] < sleeve - 0.03;
+      if (y > 0.51) return neck(0.034, y, z) > 0;
+      return y < 0.034 || y > min(0.5, design.long + 0.02);
+    },
+    skin,
+  );
 }

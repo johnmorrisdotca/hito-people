@@ -35,7 +35,19 @@ export function placeBones(one: Someone, part: number, time: number, floor: Floo
     const [offX, offZ] = [(mix(a.x, b.x, part) - x) / tall, (mix(a.z, b.z, part) - z) / tall];
     const ahead = offX * sin(heading) + offZ * cos(heading);
     stepping += outward(side) * ahead;
-    placeLeg(bones, side, { ahead, beside: offX * cos(heading) - offZ * sin(heading), lift: mix(a.lift, b.lift, part) / tall, pitch: mix(a.pitch, b.pitch, part), turn: turnBetween(heading, a.heading + turnBetween(a.heading, b.heading) * part) }, sway, drop);
+    placeLeg(
+      bones,
+      side,
+      {
+        ahead,
+        beside: offX * cos(heading) - offZ * sin(heading),
+        lift: mix(a.lift, b.lift, part) / tall,
+        pitch: mix(a.pitch, b.pitch, part),
+        turn: turnBetween(heading, a.heading + turnBetween(a.heading, b.heading) * part),
+      },
+      sway,
+      drop,
+    );
   }
 
   const breath = sin(time * 1.5 + one.phase);
@@ -95,7 +107,10 @@ function shapeArm(one: Someone, side: Side, gesture: Gesture, stepping: number, 
 
 /** @internal Brings a child's hand and the hand of the grown-up beside it together, as long as they are close enough. */
 export function holdHands(child: Someone, parent: Someone) {
-  const free = (one: Someone, side: Side) => one.gesture === "hang" || (side === "L" && (one.gesture === "talk" || one.gesture === "text")) || (one.gesture === "point" && (one.yaw > 0.15 ? "L" : "R") !== side);
+  const free = (one: Someone, side: Side) =>
+    one.gesture === "hang" ||
+    (side === "L" && (one.gesture === "talk" || one.gesture === "text")) ||
+    (one.gesture === "point" && (one.yaw > 0.15 ? "L" : "R") !== side);
   const theirs: Side = child.hand === "L" ? "R" : "L";
   if (!free(child, child.hand) || !free(parent, theirs)) return;
   const shoulderOf = (one: Someone, side: Side, into: Vector3) => {
@@ -108,7 +123,10 @@ export function holdHands(child: Someone, parent: Someone) {
   if (apart > 0.62 || abs(turnBetween(child.now.heading, parent.now.heading)) > 0.9) return;
   const meet = new Vector3().lerpVectors(small, big, 0.5);
   meet.y = max(big.y - 0.27 * parent.tall, small.y - 0.12 * child.tall);
-  for (const [one, side, shoulder] of [[child, child.hand, small], [parent, theirs, big]] as const) {
+  for (const [one, side, shoulder] of [
+    [child, child.hand, small],
+    [parent, theirs, big],
+  ] as const) {
     other.copy(meet).sub(shoulder).applyAxisAngle(UP, -one.now.heading).divideScalar(one.tall);
     reach(ARMS[side], other, bend.set(outward(side) * 0.4, -0.5, -0.8), first, second);
     layLimb(one.bones, ARMS[side], first, second);

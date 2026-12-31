@@ -3,7 +3,17 @@ import { aim, at, type Bit, block, clamp, hoop, knee, orb, type P3, ramp, rod, s
 import type { Metals } from "./metal.ts";
 import { NOISE } from "./noise.ts";
 
-/** The pane that a glass cleaner wipes: it faces +z, its middle is at x = 0. All in metres. */
+/**
+ * The pane that a glass cleaner wipes: it faces +z, its middle is at x = 0. All in metres.
+ *
+ * @example
+ * ```ts
+ * import { type CleanerPlace, createRobots } from "@johnmorrisdotca/hito-people/robots";
+ *
+ * const cleaner: CleanerPlace = { width: 4, low: 0.5, high: 3, top: 3.6, z: 0 };
+ * console.log(createRobots({ count: 0, cleaners: [cleaner] }).group.children.length);
+ * ```
+ */
 export interface CleanerPlace {
   width: number;
   /** The lowest and the highest row, and where the line that holds it is made fast. */
@@ -14,7 +24,17 @@ export interface CleanerPlace {
   /** Seconds of work already done. */
   from?: number;
 }
-/** The rail of a feeder: it runs along x at height `y`. */
+/**
+ * The rail of a feeder: it runs along x at height `y`.
+ *
+ * @example
+ * ```ts
+ * import { createRobots, type FeederPlace } from "@johnmorrisdotca/hito-people/robots";
+ *
+ * const feeder: FeederPlace = { y: 4, z: 0, mouth: [2.2, 1], stops: [-2, 0, 2], feed: (x) => console.log("food at", x) };
+ * console.log(createRobots({ count: 0, feeders: [feeder] }).group.children.length);
+ * ```
+ */
 export interface FeederPlace {
   y: number;
   z: number;
@@ -25,7 +45,17 @@ export interface FeederPlace {
   /** Called when food falls, with the place along x. */
   feed?: (x: number) => void;
 }
-/** The closed round of a floor polisher. */
+/**
+ * The closed round of a floor polisher.
+ *
+ * @example
+ * ```ts
+ * import { createRobots, type PolisherPlace } from "@johnmorrisdotca/hito-people/robots";
+ *
+ * const polisher: PolisherPlace = { path: [[0, 0, 0], [3, 0, 0], [3, 0, 3]], seconds: 30 };
+ * console.log(createRobots({ count: 0, polishers: [polisher] }).group.children.length);
+ * ```
+ */
 export interface PolisherPlace {
   path: readonly P3[];
   /** For one round. */

@@ -5,6 +5,17 @@ import { A0, A1, type Drawing, L0, L1, N1, N2 } from "./drawing.ts";
 import { type Look, seen } from "./look.ts";
 import type { Metals } from "./metal.ts";
 
+/**
+ * Where a heron stands and what it does there. A heron is a robot that walks on three legs.
+ *
+ * @example
+ * ```ts
+ * import { createRobots, type HeronPlace } from "@johnmorrisdotca/hito-people/robots";
+ *
+ * const heron: HeronPlace = { at: [0, 0, 0], turn: 0, path: [[0, 0, 0], [4, 0, 0]] };
+ * console.log(createRobots({ herons: [heron] }).herons.length);
+ * ```
+ */
 export interface HeronPlace {
   at: P3;
   turn: number /** walks round these points and stops at each */;
@@ -46,12 +57,11 @@ export class Heron {
   private saw: V3 | null = null;
   private sample?: THREE.Object3D;
   constructor(d: Drawing, o: HeronPlace, sight: Look) {
-    const
-      c = (g: THREE.Group) => {
-        const x = g.clone();
-        this.group.add(x);
-        return x;
-      };
+    const c = (g: THREE.Group) => {
+      const x = g.clone();
+      this.group.add(x);
+      return x;
+    };
     this.o = o;
     this.look = sight;
     this.t = (o.seed ?? 1) * 7.3;

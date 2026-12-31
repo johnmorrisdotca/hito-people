@@ -17,7 +17,8 @@ export function relaxHands(position: Float32Array, curl = 0.95) {
     if (from[0] < -0.03 || Math.hypot(...from) > 0.14) continue;
     const measure = (way: readonly number[]) => from.reduce((sum, value, axis) => sum + value * way[axis], 0);
     let [along, across, palm] = [measure(ALONG), measure(ACROSS), measure(PALM)];
-    const thumb = Math.max(0, Math.min(1, (across - 0.03) / 0.018)) * Math.max(0, Math.min(1, (0.064 - along) / 0.004)) * Math.max(0, Math.min(1, (along - 0.012) / 0.02));
+    const thumb =
+      Math.max(0, Math.min(1, (across - 0.03) / 0.018)) * Math.max(0, Math.min(1, (0.064 - along) / 0.004)) * Math.max(0, Math.min(1, (along - 0.012) / 0.02));
     if (thumb > 0) {
       palm += thumb * (across - 0.03) * 0.55;
       along += thumb * (across - 0.03) * 0.25;
@@ -31,6 +32,7 @@ export function relaxHands(position: Float32Array, curl = 0.95) {
       palm = r - Math.cos(turn) * (r - palm);
       across = 0.02 + (across - 0.02) * (1 - 0.32 * Math.min(1, part));
     } else continue;
-    for (let axis = 0; axis < 3; axis++) position[i + axis] = (WRIST[axis] + along * ALONG[axis] + across * ACROSS[axis] + palm * PALM[axis]) * (axis === 0 ? side : 1);
+    for (let axis = 0; axis < 3; axis++)
+      position[i + axis] = (WRIST[axis] + along * ALONG[axis] + across * ACROSS[axis] + palm * PALM[axis]) * (axis === 0 ? side : 1);
   }
 }

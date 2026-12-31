@@ -3,7 +3,12 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { BONES, type BoneName, JOINTS } from "../src/rig.ts";
 
-const source = JSON.parse(readFileSync(new URL("../data/mesh.json", import.meta.url), "utf8")) as { scale: number; position: string; near: string; far: string };
+const source = JSON.parse(readFileSync(new URL("../data/mesh.json", import.meta.url), "utf8")) as {
+  scale: number;
+  position: string;
+  near: string;
+  far: string;
+};
 const raw = Buffer.from(source.position, "base64");
 const count = raw.length / 6;
 const at = (point: number, axis: number) => raw.readInt16LE((point * 3 + axis) * 2) / source.scale;
@@ -28,7 +33,8 @@ function owner(x: number, y: number, z: number): number {
   const lower = along(point, elbow, wrist);
   if (y > 0.5 && out > 0.18 && lower.past > 0) return bone(lower.past > along(wrist, elbow, wrist).past ? `wrist${side}` : `lowerarm01${side}`);
   if (y > 0.5 && upper.past > 0 && (upper.beside < 0.042 || out > 0.125)) return bone(`upperarm01${side}`);
-  if (y < 0.465 + 0.8 * out && y < 0.56) return bone(y < ankle[1] + 0.006 ? `foot${side}` : y < joint("lowerleg01.L")[1] ? `lowerleg01${side}` : `upperleg01${side}`);
+  if (y < 0.465 + 0.8 * out && y < 0.56)
+    return bone(y < ankle[1] + 0.006 ? `foot${side}` : y < joint("lowerleg01.L")[1] ? `lowerleg01${side}` : `upperleg01${side}`);
   if (y + 0.55 * (z - 0.015) > 0.886) return bone("head");
   if (y > 0.838 && out < 0.055) return bone("neck01");
   if (y > 0.775 && out > 0.045) return bone(`shoulder01${side}`);
@@ -37,7 +43,9 @@ function owner(x: number, y: number, z: number): number {
 
 const owners = Uint8Array.from({ length: count }, (_, point) => owner(at(point, 0), at(point, 1), at(point, 2)));
 /** How wide the soft zone round a joint is. */
-const reach = BONES.map((name) => (/root|spine|shoulder/.test(name) ? 0.05 : /upperleg/.test(name) ? 0.038 : /head|neck/.test(name) ? 0.024 : /wrist|foot/.test(name) ? 0.016 : 0.026));
+const reach = BONES.map((name) =>
+  /root|spine|shoulder/.test(name) ? 0.05 : /upperleg/.test(name) ? 0.038 : /head|neck/.test(name) ? 0.024 : /wrist|foot/.test(name) ? 0.016 : 0.026,
+);
 
 // Every point takes the average of its neighbours' bones. The points of a dense patch (the face, the fingers) count for less, so that density doesn't matter.
 const xs = Float64Array.from({ length: count }, (_, point) => at(point, 0));
@@ -75,7 +83,9 @@ const second = soften((point) => reach.reduce((sum, wide, k) => sum + wide * fir
 const skinIndex = Buffer.alloc(count * 4);
 const skinWeight = Buffer.alloc(count * 4);
 for (let point = 0; point < count; point++) {
-  const best = Array.from(second.subarray(point * BONES.length, (point + 1) * BONES.length), (weight, k) => ({ weight, k })).sort((a, b) => b.weight - a.weight).slice(0, 4);
+  const best = Array.from(second.subarray(point * BONES.length, (point + 1) * BONES.length), (weight, k) => ({ weight, k }))
+    .sort((a, b) => b.weight - a.weight)
+    .slice(0, 4);
   const total = best.reduce((sum, { weight }) => sum + weight, 0);
   let left = 255;
   for (let slot = 3; slot >= 0; slot--) {

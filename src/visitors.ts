@@ -2,48 +2,40 @@ import { Group } from "three";
 import type { BufferGeometry, Material, Mesh, SkinnedMesh } from "three";
 import { behave } from "./behave.ts";
 import { type Body, loadBody } from "./body.ts";
-import type { Age } from "./faces.ts";
+import type { Age } from "./names.ts";
 import { Feet, turnBetween } from "./feet.ts";
 import { holdHands, placeBones } from "./figure.ts";
-import { alongGlass, between, type Floor, isClear, isFree, isWayOut, nearestGlass, type Spot, type Walkway } from "./floor.ts";
-import type { Shade } from "./gear.ts";
-import { dress, type Outfit } from "./looks.ts";
+import { alongGlass, between, isClear, isFree, isWayOut, nearestGlass, type Spot, type Walkway } from "./floor.ts";
+import { dress } from "./looks.ts";
 import { materialFor } from "./person.ts";
 import { pick, type Random, seeded } from "./random.ts";
 import { friendOf, long, type Party, Someone, TICK, type Visitor } from "./visitor.ts";
+import type { VisitorOptions } from "./visitor-options.ts";
+
+export type { Placed, VisitorOptions } from "./visitor-options.ts";
 
 const { sin, cos, atan2, hypot, min, max, abs } = Math;
 /** After a pause longer than this many seconds they go on from where they were. */
 const LONGEST = 3;
 
-/** Where a place on the floor is in your scene, and how far the floor's own directions are turned there. */
-export interface Placed {
-  x: number;
-  z: number;
-  y?: number;
-  turn?: number;
-}
-
-export interface VisitorOptions extends Floor {
-  count: number;
-  /** Your scene's units in a metre. */
-  unit?: number;
-  /** For a floor that isn't flat and straight, such as a bent tunnel: gets metres on the floor, gives a place in your scene. */
-  place?: (x: number, z: number) => Placed;
-  /** For a belt that carries everybody, on a floor with `round`: the share of the parties, from 0 to 1, that stroll on towards +z, on the left. The others stand on the right and look about. Your `place` adds the belt's own way. */
-  ahead?: number;
-  /** The direction people rest in, 0 being +z. They turn their heads and shoulders to what they see from there, not their backs to it. Without it they face the glass; on a belt it is 0. */
-  facing?: number;
-  outfit?: Outfit;
-  /** Draws everybody with every detail. The light shape is enough for silhouettes and for people a few metres away. */
-  near?: boolean;
-  shadows?: boolean;
-  seed?: number;
-  random?: Random;
-  shade?: Shade;
-}
-
-/** Visitors who stroll through a hall, stop at the glass, follow the animals with their eyes, point, film, talk and walk on. */
+/**
+ * Visitors who stroll through a hall, stop at the glass, follow the animals with their eyes, point, film, talk and walk on.
+ *
+ * @param shape - The figure, from `loadBody`.
+ * @param options - How many people come, and the floor they walk on.
+ *
+ * @example
+ * ```ts
+ * import { loadBody, Visitors } from "@johnmorrisdotca/hito-people";
+ *
+ * const visitors = new Visitors(await loadBody(), {
+ *   count: 4,
+ *   areas: [[[-5, 0], [5, 0], [5, 4], [-5, 4]]],
+ *   glass: [[[-5, 0], [5, 0]]],
+ * });
+ * visitors.update(0);
+ * ```
+ */
 export class Visitors {
   readonly group = new Group();
   readonly people: readonly Visitor[];
@@ -105,7 +97,14 @@ export class Visitors {
       const shapes = child ? this.little : this.shapes;
       // a child for every third look of the grown-ups
       if (child && shapes.length * 3 < this.shapes.length) shapes.push(this.dress("child"));
-      const one = new Someone(shapes[this.everyone.length % shapes.length], this.material, child ? 0.98 + random() * 0.32 : 1.56 + random() * 0.3, child, this.unit, random);
+      const one = new Someone(
+        shapes[this.everyone.length % shapes.length],
+        this.material,
+        child ? 0.98 + random() * 0.32 : 1.56 + random() * 0.3,
+        child,
+        this.unit,
+        random,
+      );
       one.mesh.castShadow = shadows;
       one.mesh.receiveShadow = shadows;
       // side by side, children at the outside with a hand to hold
@@ -120,7 +119,17 @@ export class Visitors {
       this.group.add(one.root);
     }
     const ahead = this.floor.ahead ?? 0;
-    const party: Party = { members, state: "stay", left: 1 + random() * 16, x: 0, z: 0, leaving: false, eye: { x: 0, y: 2, z: 0, vx: 0, vz: 0, left: 0 }, pointing: 0, strolls: this.belt !== undefined && (this.parties.length * ahead) % 1 >= 1 - ahead };
+    const party: Party = {
+      members,
+      state: "stay",
+      left: 1 + random() * 16,
+      x: 0,
+      z: 0,
+      leaving: false,
+      eye: { x: 0, y: 2, z: 0, vx: 0, vz: 0, left: 0 },
+      pointing: 0,
+      strolls: this.belt !== undefined && (this.parties.length * ahead) % 1 >= 1 - ahead,
+    };
     if (this.belt) for (const [i, one] of members.entries()) one.slot = [0, i * (party.strolls ? 0.8 : 0.62)];
     this.parties.push(party);
     [party.x, party.z] = this.spot(party, false);
@@ -162,7 +171,9 @@ export class Visitors {
       if (!isFree(floor, x, z, 0.45)) continue;
       if (walking && !isClear(floor, [party.x, party.z], [x, z])) continue;
       kept ??= [x, z];
-      const near = this.parties.some((one) => one !== party && one.state !== "away" && hypot(one.x - x, one.z - z) < 1.1 + 0.35 * (one.members.length + party.members.length));
+      const near = this.parties.some(
+        (one) => one !== party && one.state !== "away" && hypot(one.x - x, one.z - z) < 1.1 + 0.35 * (one.members.length + party.members.length),
+      );
       // a walk worth taking, and now and then a long one
       const way = hypot(party.x - x, party.z - z);
       if (!near && !(walking && (way < 1.5 || (way > 9 && random() < 0.7)))) return [x, z];
@@ -202,12 +213,26 @@ export class Visitors {
       const line = pick(floor.glass, random);
       const glass = nearestGlass({ ...floor, glass: line ? [line] : [] }, leader.x, leader.z);
       const way = party.strolls ? this.strolling(party) : 0;
-      Object.assign(eye, { x: glass.x + (glass.x - leader.x) * 0.6, z: leader.z + way * 2 + 0.3 + random() * 3.2, y: 1 + random() ** 1.3 * 3.2, vx: 0, vz: way + (random() - 0.5) * 0.9, left: 3 + random() * 5 });
+      Object.assign(eye, {
+        x: glass.x + (glass.x - leader.x) * 0.6,
+        z: leader.z + way * 2 + 0.3 + random() * 3.2,
+        y: 1 + random() ** 1.3 * 3.2,
+        vx: 0,
+        vz: way + (random() - 0.5) * 0.9,
+        left: 3 + random() * 5,
+      });
     } else if (eye.left <= 0) {
       const glass = nearestGlass(floor, leader.x, leader.z);
       const [side, speed] = [(random() - 0.5) * 5, (random() - 0.5) * 1.1];
       const behind = 1.5 / max(glass.far, 0.3);
-      Object.assign(eye, { x: glass.x + (glass.x - leader.x) * behind + glass.alongX * side, z: glass.z + (glass.z - leader.z) * behind + glass.alongZ * side, y: 1 + random() ** 1.5 * 3.4, vx: glass.alongX * speed, vz: glass.alongZ * speed, left: 3 + random() * 6 });
+      Object.assign(eye, {
+        x: glass.x + (glass.x - leader.x) * behind + glass.alongX * side,
+        z: glass.z + (glass.z - leader.z) * behind + glass.alongZ * side,
+        y: 1 + random() ** 1.5 * 3.4,
+        vx: glass.alongX * speed,
+        vz: glass.alongZ * speed,
+        left: 3 + random() * 6,
+      });
     }
     if (this.belt) {
       if (party.strolls) party.z += this.strolling(party) * TICK;
@@ -315,7 +340,8 @@ export class Visitors {
       one.groundX = one.groundZ = 0;
       const slowest = min(...party.members.map((member) => member.pace));
       const late = min(1.35, 0.9 + far * 0.08);
-      const wait = party.state === "go" && one === party.members[0] && party.members.some((member) => hypot(member.x - one.x, member.z - one.z) > 2.2) ? 0.55 : 1;
+      const wait =
+        party.state === "go" && one === party.members[0] && party.members.some((member) => hypot(member.x - one.x, member.z - one.z) > 2.2) ? 0.55 : 1;
       const steady = party.strolls ? this.strolling(party) : 0;
       const speed = steady > 0 ? steady : far < 0.1 ? 0 : min(slowest * late * wait, far * 1.1);
       if (party.strolls) [wantX, wantZ] = [dx * 0.8, steady + dz * 0.8];
@@ -358,7 +384,8 @@ export class Visitors {
     const speed = hypot(one.vx - one.groundX, one.vz - one.groundZ);
     let facing = one.heading;
     if (speed > 0.22) facing = atan2(one.vx - one.groundX, one.vz - one.groundZ);
-    else if (riding) facing = atan2(one.groundX, one.groundZ) + 0.5 * turnBetween(atan2(one.groundX, one.groundZ), atan2(party.eye.x - one.x, party.eye.z - one.z));
+    else if (riding)
+      facing = atan2(one.groundX, one.groundZ) + 0.5 * turnBetween(atan2(one.groundX, one.groundZ), atan2(party.eye.x - one.x, party.eye.z - one.z));
     else if (this.facing !== undefined) {
       const { facing: rest } = this;
       const friend = one.look === "friend" ? friendOf(party, one) : undefined;
@@ -421,5 +448,23 @@ export class Visitors {
   }
 }
 
-/** Loads the figure and fills a hall with visitors. */
+/**
+ * Loads the figure and fills a hall with visitors.
+ *
+ * @param options - How many people come, and the floor they walk on.
+ * @returns The visitors, already spread over the floor.
+ *
+ * @example
+ * ```ts
+ * import { createVisitors } from "@johnmorrisdotca/hito-people";
+ *
+ * const visitors = await createVisitors({
+ *   count: 6,
+ *   areas: [[[-5, 0], [5, 0], [5, 4], [-5, 4]]],
+ *   glass: [[[-5, 0], [5, 0]]],
+ * });
+ * visitors.update(0);
+ * console.log(visitors.people.length);
+ * ```
+ */
 export const createVisitors = async (options: VisitorOptions): Promise<Visitors> => new Visitors(await loadBody(), options);
