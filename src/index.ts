@@ -1,0 +1,10 @@
+export { type Body, loadBody } from "./body.ts";
+export { createCrowd, Crowd, type CrowdOptions, type Someone } from "./crowd.ts";
+export { addPhone, addSnorkelGear, type Shade, swimRing } from "./gear.ts";
+export { dress, HAIR, type Look, type Outfit, OUTFIT_NAMES, OUTFITS, SKIN } from "./looks.ts";
+export { createPerson, Person, type PersonOptions } from "./person.ts";
+export { applyPose, type Bones, type Moment, type Pose, POSE_NAMES, POSES } from "./poses.ts";
+export { type Random, seeded } from "./random.ts";
+export { type BoneName, BONES, JOINTS, PARENTS } from "./rig.ts";
+export type { Floor, Spot, Walkway } from "./floor.ts";
+export { createVisitors, type Placed, type Visitor, type VisitorOptions, Visitors } from "./visitors.ts";

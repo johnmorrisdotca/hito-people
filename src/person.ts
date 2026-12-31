@@ -1,0 +1,110 @@
+import { Bone, Group, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Skeleton, SkinnedMesh, Sphere, Vector3 } from "three";
+import type { BufferGeometry, Material, Mesh } from "three";
+import { type Body, loadBody } from "./body.ts";
+import { addPhone, addSnorkelGear, type Shade, swimRing } from "./gear.ts";
+import { dress, type Look, type Outfit } from "./looks.ts";
+import { applyPose, type Bones, type Pose } from "./poses.ts";
+import { type Random, seeded } from "./random.ts";
+import { BONES, JOINTS, PARENTS } from "./rig.ts";
+
+export interface PersonOptions extends Partial<Look> {
+  pose?: Pose;
+  /** In the units of your scene; metres unless you choose otherwise. */
+  height?: number;
+  /** Mask, snorkel and fins. */
+  gear?: boolean;
+  /** The colour of a swim ring round the chest. */
+  ring?: string;
+  /** Decides everything left to chance. The same number gives the same person. */
+  seed?: number;
+  /** Your own source of chance, instead of `seed`. */
+  random?: Random;
+  /** Adds a scene's own light, such as water. */
+  shade?: Shade;
+}
+
+const plain: Shade = (material) => material;
+const WATER_POSES: readonly Pose[] = ["swim", "snorkel", "tread"];
+/** Every pose stays inside this, arms up and legs out, so a figure out of sight is not drawn. */
+const ROOM = new Sphere(new Vector3(0, 0.55, 0), 0.95);
+
+/** @internal The bones, joined up, for a figure one unit tall. */
+export function makeBones(): { bones: Bones; list: Bone[] } {
+  const list = BONES.map((name, number) => {
+    const bone = new Bone();
+    bone.name = name;
+    const from = PARENTS[number] < 0 ? [0, 0, 0] : JOINTS[PARENTS[number]];
+    const [x, y, z] = JOINTS[number];
+    bone.position.set(x - from[0], y - from[1], z - from[2]);
+    return bone;
+  });
+  for (const [number, parent] of PARENTS.entries()) if (parent >= 0) list[parent].add(list[number]);
+  return { bones: Object.fromEntries(BONES.map((name, number) => [name, list[number]])) as Bones, list };
+}
+
+/** @internal A dressed shape on bones of its own. */
+export function onBones(geometry: BufferGeometry, material: Material): { mesh: SkinnedMesh; bones: Bones } {
+  const { bones, list } = makeBones();
+  const mesh = new SkinnedMesh(geometry, material);
+  mesh.add(list[0]);
+  mesh.bind(new Skeleton(list));
+  mesh.boundingSphere = ROOM.clone();
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return { mesh, bones };
+}
+
+/** @internal */
+export function materialFor(outfit: Outfit, shade: Shade = plain): Material {
+  if (outfit === "silhouette") return new MeshBasicMaterial({ color: "#03060a" });
+  if (outfit === "everyday") return shade(new MeshStandardMaterial({ vertexColors: true, roughness: 0.82, envMapIntensity: 0.9 }), { key: "hito-person" });
+  return shade(new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.55, envMapIntensity: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.4 }), { key: "hito-wet-person" });
+}
+
+/** One figure. Put `root` in your scene, and call `update` with the time for every picture. */
+export class Person {
+  readonly root = new Group();
+  readonly bones: Bones;
+  readonly height: number;
+  pose: Pose;
+  private readonly phase: number;
+  private readonly body: SkinnedMesh;
+
+  constructor(shape: Body, options: PersonOptions = {}) {
+    const random = options.random ?? seeded(options.seed ?? 1);
+    const shade = options.shade ?? plain;
+    this.pose = options.pose ?? "stand";
+    this.height = options.height ?? 1.7;
+    this.phase = random() * Math.PI * 2;
+    const outfit = options.outfit ?? (WATER_POSES.includes(this.pose) ? "shorts" : "everyday");
+    const { mesh, bones } = onBones(dress(shape, { ...options, outfit }, random), materialFor(outfit, shade));
+    this.bones = bones;
+    this.body = mesh;
+    mesh.scale.setScalar(this.height);
+    this.root.name = "person";
+    this.root.add(mesh);
+    if (options.gear) addSnorkelGear(bones, random() < 0.5 ? "#f2c230" : "#1fb6d8", shade);
+    if (options.ring) mesh.add(swimRing(options.ring, shade));
+    if (this.pose === "phone") addPhone(bones, this.height);
+    this.update(0);
+  }
+
+  /** Moves the figure to where it is at `time`, in seconds. Walkers step on the spot, or keep pace with `walked`, in the units of your scene. */
+  update(time: number, walked = time * 1.25) {
+    this.body.position.y = applyPose(this.bones, this.pose, { time, phase: this.phase, walked: walked / this.height }) * this.height;
+  }
+
+  dispose() {
+    this.root.removeFromParent();
+    this.root.traverse((thing) => {
+      const mesh = thing as Mesh;
+      if (!mesh.isMesh) return;
+      mesh.geometry.dispose();
+      for (const material of [mesh.material].flat()) material.dispose();
+    });
+    this.body.skeleton.dispose();
+  }
+}
+
+/** Loads the figure and makes one person. */
+export const createPerson = async (options?: PersonOptions): Promise<Person> => new Person(await loadBody(), options);

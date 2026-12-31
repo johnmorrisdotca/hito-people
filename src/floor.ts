@@ -1,0 +1,73 @@
+/** A place on the floor, in metres. With no `place` of your own these are your scene's x and z. */
+export type Spot = readonly [x: number, z: number];
+
+/** A moving walkway. Riders step on at `from` and off at `to`. */
+export interface Walkway {
+  from: Spot;
+  to: Spot;
+  /** Metres a second. */
+  speed: number;
+}
+
+export interface Floor {
+  /** Where people may walk: one or more outlines. Outlines that overlap join up. */
+  areas: readonly (readonly Spot[])[];
+  /** Round things to keep away from, such as pillars and benches. */
+  avoid?: readonly { x: number; z: number; r: number }[];
+  /** What there is to look at: the foot of each window, as a line of two or more places. */
+  glass: readonly (readonly Spot[])[];
+  /** Where people come in and leave, best just out of sight. Without doors everybody stays. */
+  doors?: readonly Spot[];
+  walkways?: readonly Walkway[];
+}
+
+function insideOutline(outline: readonly Spot[], x: number, z: number): boolean {
+  let inside = false;
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    const [[ax, az], [bx, bz]] = [outline[i], outline[j]];
+    if (az > z !== bz > z && x < ((bx - ax) * (z - az)) / (bz - az) + ax) inside = !inside;
+  }
+  return inside;
+}
+
+/** Whether somebody can stand here. */
+export function isFree(floor: Floor, x: number, z: number, room = 0.2): boolean {
+  if (floor.avoid?.some((thing) => Math.hypot(thing.x - x, thing.z - z) < thing.r + room)) return false;
+  return floor.areas.some((outline) => insideOutline(outline, x, z));
+}
+
+/** Whether somebody can walk here in a straight line. */
+export function isClear(floor: Floor, from: Spot, to: Spot): boolean {
+  const steps = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / 0.25);
+  for (let i = 1; i <= steps; i++) if (!isFree(floor, from[0] + ((to[0] - from[0]) * i) / steps, from[1] + ((to[1] - from[1]) * i) / steps)) return false;
+  return true;
+}
+
+/** The nearest place on the glass, and which way the glass runs there. */
+export function nearestGlass(floor: Floor, x: number, z: number): { x: number; z: number; alongX: number; alongZ: number; far: number } {
+  let best = { x, z: z + 1, alongX: 1, alongZ: 0, far: Number.POSITIVE_INFINITY };
+  for (const line of floor.glass) {
+    for (let i = 1; i < line.length; i++) {
+      const [[ax, az], [bx, bz]] = [line[i - 1], line[i]];
+      const [dx, dz] = [bx - ax, bz - az];
+      const long = Math.hypot(dx, dz) || 1;
+      const part = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (long * long)));
+      const [px, pz] = [ax + dx * part, az + dz * part];
+      const far = Math.hypot(px - x, pz - z);
+      if (far < best.far) best = { x: px, z: pz, alongX: dx / long, alongZ: dz / long, far };
+    }
+  }
+  return best;
+}
+
+/** A place along the glass, `part` of the way from 0 to 1 over all the windows together. */
+export function alongGlass(floor: Floor, part: number): { x: number; z: number; alongX: number; alongZ: number } {
+  const pieces = floor.glass.flatMap((line) => line.slice(1).map((to, i) => ({ from: line[i], to, long: Math.hypot(to[0] - line[i][0], to[1] - line[i][1]) || 1e-6 })));
+  let left = part * pieces.reduce((sum, { long }) => sum + long, 0);
+  for (const { from, to, long } of pieces) {
+    if (left <= long) return { x: from[0] + ((to[0] - from[0]) * left) / long, z: from[1] + ((to[1] - from[1]) * left) / long, alongX: (to[0] - from[0]) / long, alongZ: (to[1] - from[1]) / long };
+    left -= long;
+  }
+  const last = pieces[pieces.length - 1];
+  return { x: last?.to[0] ?? 0, z: last?.to[1] ?? 0, alongX: 1, alongZ: 0 };
+}

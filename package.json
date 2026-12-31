@@ -1,0 +1,83 @@
+{
+  "name": "@johnmorrisdotca/hito-people",
+  "version": "0.1.0",
+  "description": "Hito People 人: moving 3D people for three.js. Swimmers, snorkellers, visitors and crowds that stand, sit, walk, cheer, point and film.",
+  "keywords": [
+    "people",
+    "crowd",
+    "characters",
+    "swimmers",
+    "threejs",
+    "webgl",
+    "3d-models",
+    "animation",
+    "typescript",
+    "人",
+    "群衆",
+    "3Dモデル"
+  ],
+  "homepage": "https://johnmorrisdotca.github.io/hito-people/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/johnmorrisdotca/hito-people.git"
+  },
+  "bugs": {
+    "url": "https://github.com/johnmorrisdotca/hito-people/issues"
+  },
+  "author": "John Morris",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "LICENSES",
+    "NOTICE.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "body": "node scripts/make-body.ts",
+    "build": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.json",
+    "lint": "biome lint .",
+    "typecheck": "tsc -p tsconfig.check.json",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:package": "pnpm build && node scripts/check-package.ts",
+    "check:static": "pnpm lint && pnpm typecheck && pnpm test:package",
+    "check": "pnpm check:static && pnpm test:coverage",
+    "prepublishOnly": "pnpm check"
+  },
+  "peerDependencies": {
+    "three": ">=0.170.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "packageManager": "pnpm@10.34.10",
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@johnmorrisdotca/kazoku-ui": "^2.7.0",
+    "@types/node": "^24.19.5",
+    "@types/three": "0.186.0",
+    "@vitest/coverage-v8": "5.1.2",
+    "three": "0.186.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6",
+    "vitest": "5.1.2"
+  }
+}
