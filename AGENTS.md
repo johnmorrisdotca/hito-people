@@ -54,7 +54,7 @@ Template: kazoku-ui templates/AGENTS.md. When adopting it, copy it to the repo r
 
 Moving 3D people for three.js. `CONTRIBUTING.md` holds the rules of the code.
 
-- **Used by the aquarium.** `suizokukan-aquarium` keeps the scenes, the water and the bubbles; every person, what they wear and how they move is here. A scene adds its water through `shade`.
+- **The scene belongs to whoever uses the package.** Water, bubbles and floors stay out; every person, what they wear and how they move is here. A scene adds its own light or water through `shade`.
 - **People must move.** Whoever stands still in a scene still breathes, looks about and shifts their weight, and nobody's feet slide.
 - **Only CC0 shapes, and our own bones.** The body is MakeHuman's base mesh. Its skeleton, weights, hair and clothes stay out, because their licence is not clear; see `NOTICE.md`.
 - **Generated file:** `src/body.data.ts`, by `pnpm body`, from `data/mesh.json` and `src/rig.ts`.

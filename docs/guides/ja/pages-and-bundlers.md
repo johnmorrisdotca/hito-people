@@ -83,3 +83,17 @@ console.log(people.map((person) => person.height));
 ```
 
 `@types/three` もインストールしてください。three.js には型が付いていません。
+
+## 別の名前で使う
+
+```sh
+npm install people@npm:@johnmorrisdotca/hito-people three
+```
+
+```ts no-check
+import { createVisitors } from "people";
+```
+
+## タグのメソッドとイベント
+
+メソッドは `play()`、`pause()`、`scare()`、`drive()`、`resetView()`、`picture()`、イベントは `hito-ready`、`hito-play`、`hito-pause`、`hito-error` です。

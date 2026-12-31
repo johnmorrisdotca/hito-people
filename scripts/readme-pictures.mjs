@@ -27,17 +27,13 @@ await takePictures({
       views: ["desk", "phone"],
       url: "/visitors/?lang=en",
       height: 1000,
-      prepare: async (page, { view }) => {
-        await drawn(page);
-        if (view === "phone") await page.evaluate(() => scrollTo(0, document.querySelector("#kind").getBoundingClientRect().top + scrollY - 12));
-        await page.waitForTimeout(400);
-      },
+      prepare: drawn,
     },
     scene("crowd", "cheering-crowd", closer(1.5)),
-    scene("crew", "garden-uniform", closer(1.5)),
+    scene("crew", "garden-uniform", closer(1.15)),
     scene("child", "child", closer(1.8, { panY: 0 })),
     scene("diver", "scuba-diver", closer(1.3)),
-    scene("keepers", "keepers", closer(1.3)),
+    scene("keepers", "keepers", closer(1)),
     scene("robots", "robots", closer(1.2)),
     { subject: "embed", views: ["desk"], url: "/use/?lang=en", ready: "#panel", target: "#panel" },
   ],

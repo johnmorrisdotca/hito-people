@@ -76,59 +76,18 @@ In a page, without a build:
 
 ### What's in it / 入っているもの
 
-What people do (`pose`) / 動作（`pose`）:
+| Choice / 選択肢 | Values / 値 |
+| --- | --- |
+| `pose` | `stand` `watch` `point` `phone` `cheer` `touch` `walk` `palm` `wrist` `lean` `sit` `recline` `ride` `lie` `swim` `snorkel` `tread` |
+| `age` | `child` `adult` `elder` |
+| `outfit` | `everyday` `shorts` `swimsuit` `wetsuit` `uniform` `silhouette` |
+| `clothes` | `tshirt` `striped` `polo` `shirt` `sweater` `hoodie` `jacket` `blazer` `coat` `vest` `dress` `skirt` `dungarees` |
+| `uniform` | `garden` `thunder` `harbour` `officer` `deck` |
+| `job` | `pilot` `engineer` `gardener` `medic` `host` |
 
-| `pose` | English | 日本語 |
-| --- | --- | --- |
-| `stand` | Standing | 立つ |
-| `watch` | Watching | 眺める |
-| `point` | Pointing | 指をさす |
-| `phone` | Filming with a phone | スマホで撮る |
-| `cheer` | Cheering | 盛り上がる |
-| `touch` | Touching a wall | 壁に触れる |
-| `walk` | Walking | 歩く |
-| `palm` | Holding something out | 手のひらに載せる |
-| `wrist` | Looking at a watch | 腕時計を見る |
-| `lean` | Leaning on a railing | 手すりにもたれる |
-| `sit` | Sitting | 座る |
-| `recline` | Leaning back in a seat | 席でくつろぐ |
-| `ride` | Sitting in a car | 車の座席に座る |
-| `lie` | Lying on a lounger | 寝椅子に寝そべる |
-| `swim` | Swimming | 泳ぐ |
-| `snorkel` | Snorkelling | シュノーケリング |
-| `tread` | Treading water | 立ち泳ぎ |
+The guide [What people do and wear](docs/guides/what-people-do-and-wear.md) says what each one is. / それぞれの内容は、ガイド「[動作と服装](docs/guides/ja/what-people-do-and-wear.md)」にあります。
 
-What they wear on an ordinary day (`clothes`) / 普段着（`clothes`）:
-
-| `clothes` | English | 日本語 |
-| --- | --- | --- |
-| `tshirt` | T-shirt | Tシャツ |
-| `striped` | Striped shirt | ボーダーシャツ |
-| `polo` | Polo shirt | ポロシャツ |
-| `shirt` | Shirt with a collar | 襟付きシャツ |
-| `sweater` | Sweater | セーター |
-| `hoodie` | Hoodie | パーカー |
-| `jacket` | Open jacket | ジャケット |
-| `blazer` | Blazer | ブレザー |
-| `coat` | Coat | コート |
-| `vest` | Padded vest | ダウンベスト |
-| `dress` | Dress | ワンピース |
-| `skirt` | Top and skirt | スカート |
-| `dungarees` | Dungarees | オーバーオール |
-
-Uniforms (`uniform`), with a second colour for each `job`: `pilot` `engineer` `gardener` `medic` `host` / 制服（`uniform`）。`job` ごとに差し色が変わります。
-
-| `uniform` | English | 日本語 |
-| --- | --- | --- |
-| `garden` | Wrapped jacket | 作務衣風の上着 |
-| `thunder` | Jacket with a bolt | 稲妻の上着 |
-| `harbour` | Tunic with waves | 青海波の上衣 |
-| `officer` | Ship's officer in white | 船の士官（白服） |
-| `deck` | Deck crew | 甲板員 |
-
-Ages (`age`) are `child` `adult` `elder`, outfits (`outfit`) `everyday` `shorts` `swimsuit` `wetsuit` `uniform` `silhouette`. There are 14 haircuts and 4 beards. What you leave out is left to chance.
-
-年齢（`age`）は `child` `adult` `elder`、服装の種類（`outfit`）は `everyday` `shorts` `swimsuit` `wetsuit` `uniform` `silhouette` です。髪型は14種類、ひげは4種類あります。指定しなかったものは自動で決まります。
+There are 14 haircuts and 4 beards. What you leave out is left to chance. / 髪型は14種類、ひげは4種類あります。指定しなかったものは自動で決まります。
 
 <table>
 <tr>
@@ -137,11 +96,11 @@ Ages (`age`) are `child` `adult` `elder`, outfits (`outfit`) `everyday` `shorts`
 </tr>
 <tr>
 <td><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/johnmorrisdotca/hito-people/main/docs/images/diver-desk-dark.webp"><img src="https://raw.githubusercontent.com/johnmorrisdotca/hito-people/main/docs/images/diver-desk-light.webp" alt="A scuba diver in a red and black suit with a white tank and fins" width="420"></picture><br><em>A scuba diver with a frog kick.</em></td>
-<td><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/johnmorrisdotca/hito-people/main/docs/images/robots-desk-dark.webp"><img src="https://raw.githubusercontent.com/johnmorrisdotca/hito-people/main/docs/images/robots-desk-light.webp" alt="Three white robots on three legs each, one with a blue ball" width="420"></picture><br><em>Herons, robots on three legs.</em></td>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/johnmorrisdotca/hito-people/main/docs/images/embed-desk-dark.webp"><img src="https://raw.githubusercontent.com/johnmorrisdotca/hito-people/main/docs/images/embed-desk-light.webp" alt="The panel that writes the code to put people in your own page, with a preview" width="420"></picture><br><em>Pick people and a size, and copy the code.</em></td>
 </tr>
 <tr>
+<td><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/johnmorrisdotca/hito-people/main/docs/images/robots-desk-dark.webp"><img src="https://raw.githubusercontent.com/johnmorrisdotca/hito-people/main/docs/images/robots-desk-light.webp" alt="Three white robots on three legs each, one with a blue ball" width="420"></picture><br><em>Herons, robots on three legs.</em></td>
 <td><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/johnmorrisdotca/hito-people/main/docs/images/keepers-desk-dark.webp"><img src="https://raw.githubusercontent.com/johnmorrisdotca/hito-people/main/docs/images/keepers-desk-light.webp" alt="Three tall aliens with large dark eyes and long robes" width="420"></picture><br><em>The Keepers, from the floor of another sea.</em></td>
-<td><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/johnmorrisdotca/hito-people/main/docs/images/embed-desk-dark.webp"><img src="https://raw.githubusercontent.com/johnmorrisdotca/hito-people/main/docs/images/embed-desk-light.webp" alt="The panel that writes the code to put people in your own page, with a preview" width="420"></picture><br><em>Pick people and a size, and copy the code.</em></td>
 </tr>
 </table>
 
@@ -158,16 +117,6 @@ yarn add @johnmorrisdotca/hito-people three
 `three` 0.170 or later is a peer dependency. React is needed only for the React component.
 
 `three` 0.170以降が必要です。Reactは、Reactのコンポーネントを使うときだけ必要です。
-
-### Install under another name / 別の名前でインストールする
-
-```sh
-npm install people@npm:@johnmorrisdotca/hito-people three
-```
-
-```ts no-check
-import { createVisitors } from "people";
-```
 
 ### As a tag / タグとして使う
 
@@ -189,10 +138,6 @@ import "@johnmorrisdotca/hito-people/element";
 | `background="none"` | Shows your page behind the people / 人の後ろにページが見える |
 | `label` | The name a screen reader says / スクリーンリーダーが読む名前 |
 
-The element has `play()`, `pause()`, `scare()`, `drive()`, `resetView()` and `picture()`, and sends `hito-ready`, `hito-play`, `hito-pause` and `hito-error`.
-
-メソッドは `play()`、`pause()`、`scare()`、`drive()`、`resetView()`、`picture()`、イベントは `hito-ready`、`hito-play`、`hito-pause`、`hito-error` です。
-
 ### React
 
 ```jsx
@@ -211,7 +156,7 @@ import { onMounted } from "vue";
 
 defineProps({ scene: { type: String, default: "swimmers" } });
 
-// The element needs a browser: import it once the component is on the page, never while a server renders it.
+// the element needs a browser, not a server
 onMounted(() => import("@johnmorrisdotca/hito-people/element"));
 </script>
 
@@ -230,7 +175,7 @@ Vue needs [one setting](docs/guides/with-vue.md) to know the tag. / Vueでは、
 
   let { scene = "belt" } = $props();
 
-  // The element needs a browser: onMount never runs on the server.
+  // the element needs a browser, not a server
   onMount(() => {
     void import("@johnmorrisdotca/hito-people/element");
   });
@@ -336,18 +281,7 @@ diver.swim(2, { stroke: "frog" });
 console.log(diver.mouth.x > 0);
 ```
 
-### Aliens and robots / 宇宙人とロボット
-
-```js
-import { createKeepers } from "@johnmorrisdotca/hito-people/aliens";
-import { createRobots } from "@johnmorrisdotca/hito-people/robots";
-
-const fish = { x: 0, y: 1.6, z: 2 }; // what they look at
-const keepers = await createKeepers({ count: 3, seed: 4, look: fish });
-const robots = createRobots({ herons: [{ at: [2, 0, 0], turn: 0.4, does: "carry" }], look: fish });
-keepers.update(0, 1 / 60);
-robots.update(0, 1 / 60);
-```
+The guide [Aliens and robots](docs/guides/aliens-and-robots.md) shows the others. / 宇宙人とロボットは[ガイド](docs/guides/ja/aliens-and-robots.md)にあります。
 
 ## API
 
@@ -425,9 +359,9 @@ Families that pull each other along, people side by side on a walkway, and more 
 
 ## Architecture / 構成
 
-`src/body.ts` loads the figure, `src/looks.ts` dresses it and `src/poses.ts` bends it. `src/person.ts`, `src/crowd.ts` and `src/visitors.ts` make people of it, and `src/diver/` the diver. `src/element.ts` is the tag. `src/aliens/` and `src/robots/` use nothing of the people. `demo/` is the page and `scripts/` builds it. [How the people are made](docs/guides/how-it-is-made.md) says more.
+`src/body.ts` loads the figure, `src/looks.ts` dresses it, `src/poses.ts` bends it, and `src/person.ts`, `src/crowd.ts` and `src/visitors.ts` bring it to life. `src/element.ts` is the tag, and `demo/` the page. [How the people are made](docs/guides/how-it-is-made.md) says more.
 
-`src/body.ts` が人の形を読み込み、`src/looks.ts` が服を着せ、`src/poses.ts` が体を曲げます。`src/person.ts`、`src/crowd.ts`、`src/visitors.ts` がそれを人として動かし、`src/diver/` がダイバーを作ります。タグは `src/element.ts` です。`src/aliens/` と `src/robots/` は、人の部品を使いません。`demo/` はページで、`scripts/` がそれを作ります。詳しくは[人の作り方](docs/guides/ja/how-it-is-made.md)を見てください。
+`src/body.ts` が体を読み込み、`src/looks.ts` が服を着せ、`src/poses.ts` が曲げ、`src/person.ts`、`src/crowd.ts`、`src/visitors.ts` が動かします。タグは `src/element.ts`、ページは `demo/` です。詳しくは[人の作り方](docs/guides/ja/how-it-is-made.md)にあります。
 
 <a name="the-name"></a>
 
@@ -445,9 +379,9 @@ The body is the base mesh of [MakeHuman](http://www.makehumancommunity.org/), wh
 
 ### Used by / 利用例
 
-Nothing public yet. It was made for an aquarium screensaver, whose visitors, swimmers and divers it draws.
+Nothing public yet.
 
-公開されたものは、まだありません。水族館のスクリーンセーバーのために作ったもので、その来館者、泳ぐ人、ダイバーを描いています。
+公開されたものは、まだありません。
 
 ### The family / ファミリー
 
@@ -543,9 +477,9 @@ pnpm site && node scripts/serve.mjs 8526
 pnpm pictures
 ```
 
-`pnpm check` runs lint, types, every example, the tests with their coverage floor, the guides and this README. `pnpm test:usage` builds each project in `examples/` and opens it in a browser. `pnpm test:freeze` checks that nothing is drawn while nothing moves. `pnpm pictures` retakes the pictures above.
+`pnpm check` runs everything but the browser tests, and `pnpm pictures` retakes the pictures above. [CONTRIBUTING.md](CONTRIBUTING.md) explains each command.
 
-`pnpm check` は、lint、型チェック、すべての使用例、テストとカバレッジの下限、ガイド、この README を確かめます。`pnpm test:usage` は、`examples/` の各プロジェクトをビルドしてブラウザーで開きます。`pnpm test:freeze` は、何も動いていないときに描き直されないことを確かめます。`pnpm pictures` は上の画像を撮り直します。
+`pnpm check` は、ブラウザーを使うもの以外のすべての確認をします。`pnpm pictures` は上の画像を撮り直します。それぞれの説明は [CONTRIBUTING.md](CONTRIBUTING.md)（英語）にあります。
 
 ## Contributing / 貢献
 

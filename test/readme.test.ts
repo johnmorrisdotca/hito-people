@@ -7,15 +7,23 @@ const readme = readFileSync("README.md", "utf8");
 
 describe("the README", () => {
   it("names everything there is, in both languages", () => {
+    const [guide, japaneseGuide] = ["", "ja/"].map((folder) => readFileSync(`docs/guides/${folder}what-people-do-and-wear.md`, "utf8"));
     for (const names of [POSE_NAMES, CLOTHES_NAMES, UNIFORM_NAMES])
-      for (const [name, [english, japanese]] of Object.entries(names)) expect(readme).toContain(`| \`${name}\` | ${english} | ${japanese} |`);
-    for (const names of [AGE_NAMES, OUTFIT_NAMES, JOB_NAMES])
+      for (const [name, [english, japanese]] of Object.entries(names)) {
+        expect(guide).toContain(`| \`${name}\` | ${english} |`);
+        expect(japaneseGuide).toContain(`| \`${name}\` | ${japanese} |`);
+      }
+    for (const names of [POSE_NAMES, CLOTHES_NAMES, UNIFORM_NAMES, AGE_NAMES, OUTFIT_NAMES, JOB_NAMES])
       expect(readme).toContain(
         Object.keys(names)
           .map((name) => `\`${name}\``)
           .join(" "),
       );
     expect(readme).toContain(`${HAIRCUTS.length} haircuts and ${BEARDS.length - 1} beards`);
+  });
+
+  it("stays under the family's length", () => {
+    expect(readme.length).toBeLessThan(45_000);
   });
 
   it("keeps the family's standard", () => {

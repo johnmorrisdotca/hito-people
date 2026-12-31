@@ -83,3 +83,17 @@ console.log(people.map((person) => person.height));
 ```
 
 Install `@types/three` as well: three.js has no types of its own.
+
+## Under another name
+
+```sh
+npm install people@npm:@johnmorrisdotca/hito-people three
+```
+
+```ts no-check
+import { createVisitors } from "people";
+```
+
+## Methods and events of the tag
+
+The element has `play()`, `pause()`, `scare()`, `drive()`, `resetView()` and `picture()`, and sends `hito-ready`, `hito-play`, `hito-pause` and `hito-error`.
