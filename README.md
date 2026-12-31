@@ -1,33 +1,139 @@
-# Hito People 人
+<h1 align="center">Hito People <sub>人</sub></h1>
 
-Moving 3D people for [three.js](https://threejs.org/): swimmers, snorkellers, visitors and crowds. No files to host, and nothing to set up.
+<p align="center"><strong>Moving 3D people for three.js: visitors, crowds, swimmers and scuba divers.</strong><br>
+They stroll, stop, look, point, film, talk and walk on. No files to host, and nothing to set up.</p>
 
-three.js で使える、動く3Dの人たちです。泳ぐ人、シュノーケリングをする人、来館者、群衆がいます。ファイルの配置や設定は必要ありません。
+<p align="center" lang="ja"><strong>three.jsで動く3Dの人たち。来館者、群衆、泳ぐ人、スキューバダイバー。</strong><br>
+歩いて、立ち止まり、眺め、指をさし、撮影し、話して、また歩きます。ファイルの配置も設定も不要です。</p>
 
-```ts
-import { createCrowd, createPerson, createVisitors } from "@johnmorrisdotca/hito-people";
+<p align="center"><a href="https://johnmorrisdotca.github.io/hito-people/"><strong>Open the demo →</strong></a> · <a href="https://johnmorrisdotca.github.io/hito-people/?lang=ja"><strong>デモを開く →</strong></a></p>
 
-const swimmer = await createPerson({ pose: "snorkel", outfit: "wetsuit", gear: true, seed: 7 });
-scene.add(swimmer.root);
+<p align="center"><img alt="Nine visitors in a hall: some walk, some stand and look, and a child holds a grown-up's hand." src="docs/images/visitors.jpg" width="820"></p>
+
+## One minute / 1分で試す
+
+```sh
+npm install @johnmorrisdotca/hito-people three
+```
+
+```js
+import { createVisitors } from '@johnmorrisdotca/hito-people';
 
 const visitors = await createVisitors({
   count: 12,
-  outfit: "silhouette",
   areas: [[[-6, 0], [6, 0], [6, 5], [-6, 5]]], // the floor, in metres
   glass: [[[-6, -0.3], [6, -0.3]]], // what there is to look at
-  doors: [[-6, 4], [6, 4]],
+  doors: [[-6.5, 4], [6.5, 4]],
 });
 scene.add(visitors.group);
 
 // for every picture, with the time in seconds
-swimmer.update(time);
 visitors.update(time);
 ```
 
-Everything left to chance follows `seed`, so the same number gives the same people on every screen.
+A whole page is in [examples/vite](examples/vite). Another way to start: open the [demo](https://johnmorrisdotca.github.io/hito-people/), choose a scene and copy the code for React, Vue, Svelte, Angular or an iframe.
 
-`seed` が同じなら、どの画面でも同じ人たちが同じように動きます。
+ページ全体の例は [examples/vite](examples/vite) にあります。[デモ](https://johnmorrisdotca.github.io/hito-people/?lang=ja)で場面を選び、React、Vue、Svelte、Angular、iframe用のコードをコピーすることもできます。
 
-The figure is made from MakeHuman's CC0 base mesh; see [NOTICE.md](NOTICE.md). The code is MIT.
+Everything left to chance follows `seed`: the same number gives the same people, doing the same, on every screen. Call `dispose()` when you are done.
 
-人の形は MakeHuman の CC0 のベースメッシュから作っています（[NOTICE.md](NOTICE.md)）。コードは MIT ライセンスです。
+`seed` が同じなら、どの画面でも同じ人たちが同じように動きます。使い終わったら `dispose()` を呼びます。
+
+## Visitors / 来館者
+
+`createVisitors` fills a floor with people alone, in pairs and as families.
+
+`createVisitors` は、ひとり、ふたり連れ、家族連れの人たちをフロアに置きます。
+
+| Option | Meaning | 意味 |
+| --- | --- | --- |
+| `count` | how many people | 人数 |
+| `areas` | outlines of the floor, in metres | フロアの輪郭（メートル） |
+| `glass` | lines that people look at | 人が眺める窓の線 |
+| `doors` | where they come in and leave; without doors everybody stays | 出入口。なければ全員がとどまる |
+| `avoid` | round things to walk around | よけて通る丸い物 |
+| `walkways` | moving walkways, with their speed | 動く歩道とその速さ |
+| `outfit` | `everyday`, or `silhouette` for dark halls | 服装。暗い館内には `silhouette` |
+| `near` | every detail, for people close to the camera | カメラに近い人向けの細かい形 |
+| `unit` | your scene's units in a metre | シーンでの1メートルの長さ |
+| `place` | bends the floor: gets metres, gives a place in your scene | 曲がったフロア用の座標変換 |
+| `facing` | the direction people rest in, instead of facing the glass | 窓ではなく、この向きで立つ |
+
+**A belt that never ends,** as in a walk-through tunnel: `round` is its length, and `ahead` the share of people who stroll on along the left while the others stand on the right. Your `place` adds the belt's own movement.
+
+**水中トンネルのような終わりのない動く歩道：** `round` が長さ、`ahead` が左側を歩く人の割合です。残りの人は右側に立ちます。歩道自体の動きは `place` で加えます。
+
+`visitors.people` tells where everybody is, so that a camera can step round them, and `hidden` leaves somebody out of the picture.
+
+`visitors.people` で全員の位置がわかります。`hidden` を使うと、その人を描かないようにできます。
+
+## A crowd / 群衆
+
+```js
+import { createCrowd } from '@johnmorrisdotca/hito-people';
+
+const crowd = await createCrowd({ seed: 3 });
+crowd.add({ x: 0, z: 0, pose: 'cheer' });
+crowd.add({ x: 1, z: 0, pose: 'phone', near: true });
+crowd.add({ x: -4, z: 2, pose: 'walk', to: [4, 2] });
+scene.add(crowd.group);
+
+crowd.update(time, step);
+```
+
+You say where each person is and what they do. `crowd.scare({ x, y, z }, metres)` makes those nearby step back with their arms up. `hand` in `add` gets the bone of a hand, for something to hold.
+
+それぞれの位置と動作を自分で決めます。`crowd.scare({ x, y, z }, metres)` を呼ぶと、近くの人が両腕を上げて後ずさりします。`add` の `hand` は手のボーンを受け取るので、物を持たせられます。
+
+## One person / ひとり
+
+```js
+import { createPerson } from '@johnmorrisdotca/hito-people';
+
+const swimmer = await createPerson({ pose: 'snorkel', outfit: 'wetsuit', gear: true, seed: 7 });
+scene.add(swimmer.root);
+
+swimmer.update(time);
+```
+
+- **Poses / ポーズ:** `stand` `watch` `point` `phone` `cheer` `walk` `palm` `wrist` `lean` `sit` `recline` `lie` `swim` `snorkel` `tread`
+- **Clothes / 服装:** `everyday` `shorts` `swimsuit` `wetsuit` `silhouette`
+- **Looks / 見た目:** `build` (`man` `woman`), `haircut` (`short` `cropped` `bob` `long` `ponytail` `bun`), `skin`, `hair`, `colour`, `height`. Chance picks what you leave out. / 指定しないものは自動で選ばれます。
+- **In the water / 水中用:** `gear` adds a mask, snorkel and fins, and `ring` a swim ring. / `gear` はマスク、シュノーケル、フィン、`ring` は浮き輪です。
+
+`POSE_NAMES` and `OUTFIT_NAMES` hold their names in English and Japanese.
+
+`POSE_NAMES` と `OUTFIT_NAMES` に英語と日本語の名前があります。
+
+## A scuba diver / スキューバダイバー
+
+<p align="center"><img alt="A scuba diver with a red and black suit, a tank and white fins." src="docs/images/diver.jpg" width="620"></p>
+
+```js
+import { createDiver } from '@johnmorrisdotca/hito-people';
+
+const diver = await createDiver({ accent: '#b3262c', fins: '#e8ecee', lamp: true });
+scene.add(diver.root);
+
+diver.swim(time, { stroke: 'frog' }); // or 'flutter', 'hover'
+```
+
+The head points along +x. `diver.mouth` is where bubbles come out. `diver.pose` sets the legs, the breath and the head yourself, for a diver who speeds up, glides and turns.
+
+頭は +x の向きです。`diver.mouth` は泡の出る位置です。`diver.pose` を使うと、足、呼吸、頭の動きを自分で決められます。
+
+## Your own light / 独自の光
+
+Every `create` function takes `shade`, which gets each material before it is used and gives back the one to use. That is how a scene adds water to its swimmers. `about.key` is the same for materials that may share a shader.
+
+どの `create` 関数も `shade` を受け取ります。使う前のマテリアルを受け取り、実際に使うものを返す関数です。水中の光などを加えられます。
+
+```js
+const swimmer = await createPerson({ pose: 'swim', shade: (material, { key }) => underWater(material, key) });
+```
+
+## Licence / ライセンス
+
+The code is [MIT](LICENSE). The body is made from MakeHuman's CC0 base mesh; see [NOTICE.md](NOTICE.md). Nobody real is shown.
+
+コードは[MIT](LICENSE)です。体の形はMakeHumanのCC0のベースメッシュから作りました（[NOTICE.md](NOTICE.md)）。実在の人物ではありません。

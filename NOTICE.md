@@ -8,7 +8,7 @@ The shape in `data/mesh.json`, and so `src/body.data.ts`, is the base mesh of [M
 
 MakeHuman's skeleton and skin weights are **not** used. Their licence is not stated as clearly, so this package has joints and weights of its own, worked out from the shape by `scripts/make-body.ts`. The bones carry MakeHuman's usual names, so that other tools recognise them.
 
-Clothes, hair, masks, snorkels, fins, swim rings and phones are drawn by this package's own code. No photograph, texture or third-party garment is included, and nobody real is shown.
+Clothes, hair, masks, snorkels, fins, swim rings, phones and diving gear are drawn by this package's own code. No photograph, texture or third-party garment is included, and nobody real is shown.
 
 ## What it uses
 
