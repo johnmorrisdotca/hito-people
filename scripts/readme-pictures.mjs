@@ -34,7 +34,7 @@ await takePictures({
     scene("child", "child", closer(1.8, { panY: 0 })),
     scene("diver", "scuba-diver", closer(1.3)),
     scene("keepers", "keepers", closer(1)),
-    scene("robots", "robots", closer(1.2)),
+    scene("robots", "robots", closer(0.92, { panY: 4 })),
     { subject: "embed", views: ["desk"], url: "/use/?lang=en", ready: "#panel", target: "#panel" },
   ],
   thumbnail: {

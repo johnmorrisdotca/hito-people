@@ -11,7 +11,7 @@ They come from entries of their own, so a page with people only does not load th
 
 The Keepers come from the floor of another sea. Each family has its own colours.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/johnmorrisdotca/hito-people/main/docs/images/robots-desk-dark.webp"><img src="https://raw.githubusercontent.com/johnmorrisdotca/hito-people/main/docs/images/robots-desk-light.webp" alt="Three white robots on three legs each, one with a blue ball" width="640"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/johnmorrisdotca/hito-people/main/docs/images/robots-desk-dark.webp"><img src="https://raw.githubusercontent.com/johnmorrisdotca/hito-people/main/docs/images/robots-desk-light.webp" alt="Three white robots on three legs, one with a blue ball, a polisher and an arm on the ceiling" width="640"></picture>
 
 The Herons are robots on three legs, which carry things and look at what goes by.
 
