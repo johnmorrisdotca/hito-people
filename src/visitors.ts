@@ -2,7 +2,7 @@ import { Group, Quaternion, Vector3 } from "three";
 import type { BufferGeometry, Material, Mesh, Object3D, SkinnedMesh } from "three";
 import { type Body, loadBody } from "./body.ts";
 import { Feet, mix, smooth, turnBetween, type Walker } from "./feet.ts";
-import { alongGlass, type Floor, isClear, isFree, nearestGlass, type Spot, type Walkway } from "./floor.ts";
+import { alongGlass, between, type Floor, isClear, isFree, laps, nearestGlass, type Spot, type Walkway } from "./floor.ts";
 import { addPhone, type Shade } from "./gear.ts";
 import { type ArmShape, GESTURES, type Gesture, HANG } from "./gestures.ts";
 import { ARMS, type Footing, hipRoom, layLimb, outward, placeLeg, reach, type Side, SIDES } from "./limbs.ts";
@@ -32,6 +32,10 @@ export interface VisitorOptions extends Floor {
   unit?: number;
   /** For a floor that isn't flat and straight, such as a bent tunnel: gets metres on the floor, gives a place in your scene. */
   place?: (x: number, z: number) => Placed;
+  /** For a belt that carries everybody, on a floor with `round`: the share of the parties, from 0 to 1, that stroll on towards +z, on the left. The others stand on the right and look about. Your `place` adds the belt's own way. */
+  ahead?: number;
+  /** The direction people rest in, 0 being +z. They turn their heads and shoulders to what they see from there, not their backs to it. Without it they face the glass; on a belt it is 0. */
+  facing?: number;
   outfit?: Outfit;
   /** Draws everybody with every detail. The light shape is enough for silhouettes and for people a few metres away. */
   near?: boolean;
@@ -45,7 +49,7 @@ export interface VisitorOptions extends Floor {
 export interface Visitor {
   /** Where they are in your scene. */
   readonly root: Group;
-  /** Where they are on the floor, in metres, before `place`. */
+  /** Where they are on the floor, in metres, before `place`. On a floor with `round`, z runs on. */
   readonly x: number;
   readonly z: number;
   /** In metres. */
@@ -68,6 +72,8 @@ interface Party {
   /** What the party looks at: an animal behind the glass, drifting along it. */
   eye: { x: number; y: number; z: number; vx: number; vz: number; left: number };
   pointing: number;
+  /** On a belt: walks on, or stands. */
+  strolls: boolean;
 }
 
 interface Snapshot {
@@ -177,6 +183,9 @@ class Someone implements Visitor, Walker {
   }
 }
 
+/** How far a party in single file reaches back from its first member. */
+const long = (party: Party) => party.members[party.members.length - 1].slot[1];
+
 const [bend, first, second, other] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
 const [turnA, turnB] = [new Quaternion(), new Quaternion()];
 
@@ -191,6 +200,9 @@ export class Visitors {
   private readonly material: Material;
   private readonly shapes: BufferGeometry[] = [];
   private readonly unit: number;
+  /** On a belt: where those who stroll and those who stand keep to, and where it starts. */
+  private readonly belt?: { left: number; right: number; start: number; round: number };
+  private readonly facing?: number;
   private clock?: number;
   private seconds = 0;
 
@@ -199,6 +211,14 @@ export class Visitors {
     this.unit = options.unit ?? 1;
     this.random = options.random ?? seeded(options.seed ?? 1);
     const { random } = this;
+    const { round, ahead } = options;
+    if (round && ahead !== undefined) {
+      const [across, along] = [options.areas[0].map((at) => at[0]), options.areas[0].map((at) => at[1])];
+      const [low, high] = [min(...across), max(...across)];
+      const edge = min(0.27, (high - low) / 3);
+      this.belt = { left: high - edge, right: low + edge, start: min(...along), round };
+    }
+    this.facing = options.facing ?? (this.belt ? 0 : undefined);
     const outfit = options.outfit ?? "everyday";
     this.material = materialFor(outfit, options.shade);
     this.group.name = "people";
@@ -239,11 +259,13 @@ export class Visitors {
       this.everyone.push(one);
       this.group.add(one.root);
     }
-    const party: Party = { members, state: "stay", left: 1 + random() * 16, x: 0, z: 0, leaving: false, eye: { x: 0, y: 2, z: 0, vx: 0, vz: 0, left: 0 }, pointing: 0 };
+    const ahead = this.floor.ahead ?? 0;
+    const party: Party = { members, state: "stay", left: 1 + random() * 16, x: 0, z: 0, leaving: false, eye: { x: 0, y: 2, z: 0, vx: 0, vz: 0, left: 0 }, pointing: 0, strolls: this.belt !== undefined && (this.parties.length * ahead) % 1 >= 1 - ahead };
+    if (this.belt) for (const [i, one] of members.entries()) one.slot = [0, i * (party.strolls ? 0.8 : 0.62)];
     this.parties.push(party);
     [party.x, party.z] = this.spot(party, false);
     const glass = nearestGlass(this.floor, party.x, party.z);
-    const heading = atan2(glass.x - party.x, glass.z - party.z);
+    const heading = this.facing ?? atan2(glass.x - party.x, glass.z - party.z);
     for (const one of members) {
       const [x, z] = this.slotOf(party, one, heading);
       Object.assign(one, { x, z, heading: heading + (random() - 0.5) * 0.4 });
@@ -253,7 +275,24 @@ export class Visitors {
 
   /** A free place near the glass, away from the other parties. */
   private spot(party: Party, walking: boolean): [number, number] {
-    const { floor, random } = this;
+    const { floor, random, belt } = this;
+    if (belt) {
+      const x = party.strolls ? belt.left : belt.right;
+      let [best, room] = [belt.start, Number.NEGATIVE_INFINITY];
+      for (let tries = 0; tries < 24; tries++) {
+        const z = belt.start + random() * belt.round;
+        // the free length in front of the party and behind it, with those in the same file
+        let free = belt.round;
+        for (const one of this.parties) {
+          if (one === party || one.strolls !== party.strolls) continue;
+          const gap = between(floor, z, one.z);
+          free = min(free, gap > 0 ? gap - long(one) : -gap - long(party));
+        }
+        if (free > room) [best, room] = [z, free];
+        if (room > 1.2 + random() * 2) break;
+      }
+      return [x, best];
+    }
     let kept: [number, number] | undefined;
     for (let tries = 0; tries < 60; tries++) {
       const glass = alongGlass(floor, random());
@@ -277,6 +316,7 @@ export class Visitors {
   }
 
   private slotOf(party: Party, one: Someone, heading: number): [number, number] {
+    if (this.belt) return [party.x + one.slot[0], party.z - one.slot[1]];
     const wide = one.slot[0] - (party.members.length - 1) * 0.2;
     const back = one.slot[1];
     let [x, z] = [party.x + cos(heading) * wide - sin(heading) * back, party.z - sin(heading) * wide - cos(heading) * back];
@@ -293,11 +333,21 @@ export class Visitors {
     eye.left -= TICK;
     eye.x += eye.vx * TICK;
     eye.z += eye.vz * TICK;
-    if (eye.left <= 0) {
+    if (eye.left <= 0 && this.belt) {
+      // Something ahead, to one side or the other, or overhead: what can be seen without turning round.
+      const line = pick(floor.glass, random);
+      const glass = nearestGlass({ ...floor, glass: line ? [line] : [] }, leader.x, leader.z);
+      const way = party.strolls ? this.strolling(party) : 0;
+      Object.assign(eye, { x: glass.x + (glass.x - leader.x) * 0.6, z: leader.z + way * 2 + 0.3 + random() * 3.2, y: 1 + random() ** 1.3 * 3.2, vx: 0, vz: way + (random() - 0.5) * 0.9, left: 3 + random() * 5 });
+    } else if (eye.left <= 0) {
       const glass = nearestGlass(floor, leader.x, leader.z);
       const [side, speed] = [(random() - 0.5) * 5, (random() - 0.5) * 1.1];
       const behind = 1.5 / max(glass.far, 0.3);
       Object.assign(eye, { x: glass.x + (glass.x - leader.x) * behind + glass.alongX * side, z: glass.z + (glass.z - leader.z) * behind + glass.alongZ * side, y: 1 + random() ** 1.5 * 3.4, vx: glass.alongX * speed, vz: glass.alongZ * speed, left: 3 + random() * 6 });
+    }
+    if (this.belt) {
+      if (party.strolls) party.z += this.strolling(party) * TICK;
+      return;
     }
     if (party.state === "stay" && party.left <= 0) {
       if (floor.doors?.length && random() < 0.22) {
@@ -356,9 +406,22 @@ export class Visitors {
     }
   }
 
+  /** How fast a party strolls along the belt: at its slowest member's pace, or behind those in front. */
+  private strolling(party: Party): number {
+    let gap = Number.POSITIVE_INFINITY;
+    for (const next of this.parties) {
+      if (next === party || !next.strolls) continue;
+      const round = this.floor.round ?? 0;
+      const on = (((next.z - party.z) % round) + round) % round;
+      gap = min(gap, on - long(next));
+    }
+    return min(...party.members.map((one) => one.pace)) * max(0, min(1, (gap - 0.8) / 0.8));
+  }
+
   /** Where somebody wants to be now. */
   private goal(party: Party, one: Someone): [number, number] {
     if (party.leaving) return [party.x, party.z];
+    if (this.belt) return this.slotOf(party, one, 0);
     const { walkway } = party;
     if (walkway) {
       // one behind the other, to the side of the walkway
@@ -389,15 +452,17 @@ export class Visitors {
       const slowest = min(...party.members.map((member) => member.pace));
       const late = min(1.35, 0.9 + far * 0.08);
       const wait = party.state === "go" && one === party.members[0] && party.members.some((member) => hypot(member.x - one.x, member.z - one.z) > 2.2) ? 0.55 : 1;
-      const speed = far < 0.1 ? 0 : min(slowest * late * wait, far * 1.1);
-      if (far > 0) [wantX, wantZ] = [(dx / far) * speed, (dz / far) * speed];
+      const steady = party.strolls ? this.strolling(party) : 0;
+      const speed = steady > 0 ? steady : far < 0.1 ? 0 : min(slowest * late * wait, far * 1.1);
+      if (party.strolls) [wantX, wantZ] = [dx * 0.8, steady + dz * 0.8];
+      else if (far > 0) [wantX, wantZ] = [(dx / far) * speed, (dz / far) * speed];
       // people keep a little room, more so while they walk
       for (const next of this.everyone) {
         if (next === one || !next.root.visible) continue;
-        const [awayX, awayZ] = [one.x - next.x, one.z - next.z];
+        const [awayX, awayZ] = [one.x - next.x, between(floor, next.z, one.z)];
         const apart = hypot(awayX, awayZ) || 0.01;
-        const room = next.parent === one || one.parent === next ? 0.34 : 0.52;
-        const reachOut = speed > 0.2 ? room + 0.35 : room;
+        const room = next.parent === one || one.parent === next ? 0.34 : this.belt ? 0.44 : 0.52;
+        const reachOut = speed > 0.2 && !this.belt ? room + 0.35 : room;
         if (apart > reachOut) continue;
         const push = ((reachOut - apart) / reachOut) * (speed > 0.2 ? 1.1 : 0.5);
         // step aside to the same hand, so that two who meet pass each other
@@ -430,7 +495,12 @@ export class Visitors {
     let facing = one.heading;
     if (speed > 0.22) facing = atan2(one.vx - one.groundX, one.vz - one.groundZ);
     else if (riding) facing = atan2(one.groundX, one.groundZ) + 0.5 * turnBetween(atan2(one.groundX, one.groundZ), atan2(party.eye.x - one.x, party.eye.z - one.z));
-    else if (far < 0.4) {
+    else if (this.facing !== undefined) {
+      const { facing: rest } = this;
+      const friend = one.look === "friend" ? this.friend(party, one) : undefined;
+      const toward = friend ?? party.eye;
+      facing = rest + 0.5 * max(-1.5, min(1.5, turnBetween(rest, atan2(toward.x - one.x, toward.z - one.z))));
+    } else if (far < 0.4) {
       const glass = nearestGlass(floor, one.x, one.z);
       facing = atan2(glass.x - one.x, glass.z - one.z);
       facing += 0.45 * max(-1, min(1, turnBetween(facing, atan2(party.eye.x - one.x, party.eye.z - one.z))));
@@ -559,7 +629,8 @@ export class Visitors {
     const at = (name: "x" | "z" | "hip" | "sway" | "yaw" | "pitch" | "gesture") => mix(last[name], now[name], part);
     const [x, z] = [at("x"), at("z")];
     const heading = last.heading + turnBetween(last.heading, now.heading) * part;
-    const placed = this.floor.place?.(x, z) ?? { x: x * this.unit, z: z * this.unit };
+    const lap = laps(this.floor, z);
+    const placed = this.floor.place?.(x, z - lap) ?? { x: x * this.unit, z: (z - lap) * this.unit };
     one.root.position.set(placed.x, placed.y ?? 0, placed.z);
     one.root.rotation.y = heading + (placed.turn ?? 0);
     const sway = at("sway");

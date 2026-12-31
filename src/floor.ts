@@ -19,7 +19,19 @@ export interface Floor {
   /** Where people come in and leave, best just out of sight. Without doors everybody stays. */
   doors?: readonly Spot[];
   walkways?: readonly Walkway[];
+  /** Metres. The floor closes on itself: z and z + round are the same place. For a strip that has no ends, such as the belt of a walk-through tunnel. */
+  round?: number;
 }
+
+/** @internal How far `z` has run on past a floor that closes on itself. */
+export function laps({ round, areas }: Floor, z: number): number {
+  if (!round) return 0;
+  const start = Math.min(...areas[0].map((at) => at[1]));
+  return Math.floor((z - start) / round) * round;
+}
+
+/** @internal The short way from one z to another. */
+export const between = ({ round }: Floor, from: number, to: number) => (round ? to - from - Math.round((to - from) / round) * round : to - from);
 
 function insideOutline(outline: readonly Spot[], x: number, z: number): boolean {
   let inside = false;
@@ -32,6 +44,7 @@ function insideOutline(outline: readonly Spot[], x: number, z: number): boolean 
 
 /** Whether somebody can stand here. */
 export function isFree(floor: Floor, x: number, z: number, room = 0.2): boolean {
+  z -= laps(floor, z);
   if (floor.avoid?.some((thing) => Math.hypot(thing.x - x, thing.z - z) < thing.r + room)) return false;
   return floor.areas.some((outline) => insideOutline(outline, x, z));
 }
@@ -45,6 +58,8 @@ export function isClear(floor: Floor, from: Spot, to: Spot): boolean {
 
 /** The nearest place on the glass, and which way the glass runs there. */
 export function nearestGlass(floor: Floor, x: number, z: number): { x: number; z: number; alongX: number; alongZ: number; far: number } {
+  const lap = laps(floor, z);
+  z -= lap;
   let best = { x, z: z + 1, alongX: 1, alongZ: 0, far: Number.POSITIVE_INFINITY };
   for (const line of floor.glass) {
     for (let i = 1; i < line.length; i++) {
@@ -57,6 +72,7 @@ export function nearestGlass(floor: Floor, x: number, z: number): { x: number; z
       if (far < best.far) best = { x: px, z: pz, alongX: dx / long, alongZ: dz / long, far };
     }
   }
+  best.z += lap;
   return best;
 }
 
