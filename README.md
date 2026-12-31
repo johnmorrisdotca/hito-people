@@ -473,7 +473,7 @@ pnpm install
 pnpm check
 pnpm test:usage
 pnpm test:freeze
-pnpm site && node scripts/serve.mjs 8526
+pnpm site && node scripts/serve.mjs 9676
 pnpm pictures
 ```
 

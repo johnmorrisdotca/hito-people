@@ -4,5 +4,5 @@ import { defineConfig } from "vite";
 export default defineConfig({
   root: "tools",
   publicDir: false,
-  server: { host: "127.0.0.1", port: Number(process.env.PORT ?? 8525), strictPort: true },
+  server: { host: "127.0.0.1", port: Number(process.env.PORT ?? 9675), strictPort: true },
 });

@@ -12,7 +12,7 @@ Thank you for helping. Bug reports, ideas and pull requests are welcome in the [
 - **A figure is one unit tall** inside the package, with its feet at 0, facing +z. `.L` is its own left, towards +x.
 - **The scene's light comes from outside.** Every new material goes through `shade`, with a key of its own.
 - **People read English and Japanese.** Poses, clothes, strokes and every word of the demo have both.
-- **Ports.** This package uses 8525 to 8549: a view for looking at one thing on 8525, the browser tests on 8526. Stop a server by its process id, never by name.
+- **Ports.** This package uses 9675 to 9699: a view for looking at one thing on 9675, the browser tests on 9676. Stop a server by its process id, never by name.
 - **Needs Node 22.18 or later** to work on it. The TypeScript uses only syntax that can be erased, `import type` for types and `.ts` on relative imports.
 
 ## Where things are
@@ -36,12 +36,12 @@ Thank you for helping. Bug reports, ideas and pull requests are welcome in the [
 | `examples/` | one small project for each way to use it; the guides show the same files word for word |
 | `tools/` | the view for looking at one thing; it is not published |
 
-To look at one thing at a time, run `pnpm dev`, open `http://127.0.0.1:8525/` and use `hito`, `scene`, `camera` and `draw()` in the console.
+To look at one thing at a time, run `pnpm dev`, open `http://127.0.0.1:9675/` and use `hito`, `scene`, `camera` and `draw()` in the console.
 
 ## Commands
 
 ```sh
-pnpm dev            # one figure to look at, on http://127.0.0.1:8525/
+pnpm dev            # one figure to look at, on http://127.0.0.1:9675/
 pnpm site           # the page and the docs, into site/
 pnpm check          # lint, file lengths, types, the packed package, tests with coverage, every example in the docs, the family list, wording
 pnpm test:demo      # the page in a real browser: use, accessibility, and that it never freezes a machine

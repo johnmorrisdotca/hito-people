@@ -115,7 +115,7 @@
     "dev": "vite",
     "site": "pnpm build && node scripts/site.ts",
     "prepublishOnly": "pnpm check",
-    "preview": "node scripts/serve.mjs 8525",
+    "preview": "node scripts/serve.mjs 9675",
     "check:standard": "node scripts/check-standard.mjs",
     "check:readme": "vitest run test/readme.test.ts",
     "check:wording": "kazoku-wording",
