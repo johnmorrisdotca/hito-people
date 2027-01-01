@@ -45,7 +45,7 @@ export class HitoPeople extends Base {
   private queued = false;
   private running = true;
   private shows = "";
-  private view: Partial<ViewChoice> | null = null;
+  private view: ViewChoice | null = null;
 
   /** Whether they move now. */
   get playing(): boolean {
@@ -133,7 +133,7 @@ export class HitoPeople extends Base {
       "-": [0, 0, 1 / 1.15],
     };
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || this.view) return;
-    if (event.key === "Home" || event.key === "0") this.stage?.reset();
+    if (event.key === "Home" || event.key === "0") this.resetView();
     else if (turns[event.key]) this.stage?.nudge(...turns[event.key]);
     else return;
     event.preventDefault();
@@ -155,6 +155,7 @@ export class HitoPeople extends Base {
       if (!this.isConnected || this.stage || !this.box) return;
       this.stage = new Stage(this.box);
       this.stage.playing = this.running;
+      this.stage.drive(this.view);
       await this.show();
     } catch (error) {
       this.fail(error);
@@ -173,7 +174,6 @@ export class HitoPeople extends Base {
     this.shows = wanted;
     try {
       if (!(await stage.show(scene, choice))) return;
-      if (this.view) stage.drive(this.view);
       this.dataset.shows = `${scene} ${choice.seed ?? 1}`;
       this.dispatchEvent(new CustomEvent("hito-ready", { bubbles: true, detail: { scene, ...choice } }));
     } catch (error) {
@@ -218,7 +218,7 @@ export class HitoPeople extends Base {
 
   /** Puts the camera back where the scene starts. */
   resetView() {
-    this.stage?.reset();
+    this.drive(this.view ? {} : null);
   }
 
   /** Lets your page turn the view, as `<kazoku-view-controls>` reports it in `kazoku-viewchange`: `element.drive(event.detail)`. `null` gives the view back to the reader. */
