@@ -23,11 +23,45 @@ test("one frame waits at a time while they move", async ({ page }) => {
 });
 
 test("nothing is drawn while paused", async ({ page }) => {
+  await page.addInitScript(() => {
+    document.addEventListener(
+      "hito-ready",
+      (event) => {
+        const canvas = (event.target as HTMLElement).shadowRoot!.querySelector("canvas")!;
+        const gl = canvas.getContext("webgl2")!;
+        const fence = gl.fenceSync.bind(gl);
+        gl.fenceSync = (...args) => {
+          const sync = fence(...args);
+          canvas.dataset.drawn = `${canvas.style.width} ${canvas.style.height}`;
+          return sync;
+        };
+      },
+      { once: true },
+    );
+  });
   await page.goto("/standing/");
   await shows(page, "person");
-  // on a slow machine the last picture of the start comes late; after it there must be no more
-  await expect.poll(async () => (await drew(page, 1200)).draws, { timeout: 20_000 }).toBe(0);
-  expect((await drew(page, 2500)).draws).toBe(0);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
+  await page.waitForFunction(
+    () => {
+      const box = document.querySelector("#scene")!.shadowRoot!.querySelector(".view")!;
+      return box.querySelector("canvas")?.dataset.drawn === `${box.clientWidth}px ${box.clientHeight}px`;
+    },
+    undefined,
+    { timeout: 60_000 },
+  );
+  const before = await readCounts(page);
+  await page.evaluate(() => {
+    const box = document.querySelector("#scene")!.shadowRoot!.querySelector<HTMLElement>(".view")!;
+    const width = box.clientWidth;
+    box.style.width = `${width + (box.getBoundingClientRect().width > width ? -0.25 : 0.25)}px`;
+    document.querySelector("#turn")!.dispatchEvent(new Event("kazoku-viewchange"));
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await page.waitForTimeout(2500);
+  expect((await readCounts(page)).draws).toBe(before.draws);
 });
 
 test("nothing is drawn out of sight", async ({ page }) => {
