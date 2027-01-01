@@ -1,9 +1,10 @@
-// The window of `<hito-people>`: it shows a scene. It draws only while it can be seen and is not paused.
+// The window of `<hito-people>`. While paused it draws only when the picture changes.
 import {
   ACESFilmicToneMapping,
   Color,
   DirectionalLight,
   HemisphereLight,
+  Matrix4,
   Mesh,
   MeshStandardMaterial,
   PCFShadowMap,
@@ -63,7 +64,7 @@ export class Stage {
   private readonly back = new Color(ROOM);
   private shown?: Shown;
   private seen = true;
-  private dirty = false;
+  private drawn?: Matrix4;
   private frame = 0;
   /** The timer of a slow computer's breath between two pictures. */
   private breath = 0;
@@ -72,12 +73,21 @@ export class Stage {
   private begun = 0;
   private last = 0;
   private time = 0;
-  private asked = 0;
+  private loading?: Promise<Shown>;
   private view: ViewChoice = FRONT;
-  private driven = false;
   private readonly sized: ResizeObserver;
   private readonly watched: IntersectionObserver;
   private readonly woken = () => this.wake();
+  private resolution?: MediaQueryList;
+  private readonly watchRatio = () => {
+    this.resolution = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+    this.resolution.addEventListener("change", this.watchRatio, { once: true });
+    this.fit();
+  };
+  private readonly restored = () => {
+    this.done = null;
+    this.change();
+  };
   private readonly sky: { dispose: () => void };
 
   constructor(box: HTMLElement) {
@@ -109,7 +119,9 @@ export class Stage {
     this.turn.enablePan = false;
     this.turn.enableZoom = false;
     this.turn.maxPolarAngle = Math.PI * 0.52;
-    this.turn.addEventListener("change", () => this.change());
+    this.turn.addEventListener("change", this.woken);
+    renderer.domElement.addEventListener("webglcontextrestored", this.restored);
+    this.watchRatio();
     this.sized = new ResizeObserver(() => this.fit());
     this.sized.observe(box);
     this.watched = new IntersectionObserver(([entry]) => {
@@ -134,18 +146,25 @@ export class Stage {
     this.camera.aspect = aspect;
     this.camera.fov = fov;
     this.camera.updateProjectionMatrix();
+    if (this.view.panX || this.view.panY) this.look();
     this.change();
   }
 
   private change() {
-    this.dirty = true;
+    this.drawn = undefined;
     this.wake();
+  }
+
+  private needsDraw() {
+    if (this.loading || !this.seen || document.hidden || this.renderer.getContext().isContextLost()) return false;
+    if (this.playing || !this.drawn) return true;
+    this.camera.updateMatrix();
+    return !this.camera.matrix.equals(this.drawn);
   }
 
   /** Asks for one more picture, unless one is already on its way. */
   private wake() {
-    if (!this.shown || (!this.playing && !this.dirty)) return;
-    if (!this.frame && !this.breath && this.seen && !document.hidden) this.frame = requestAnimationFrame((now) => this.draw(now));
+    if (!this.frame && !this.breath && this.shown && this.needsDraw()) this.frame = requestAnimationFrame((now) => this.draw(now));
   }
 
   /**
@@ -161,6 +180,7 @@ export class Stage {
     }
     gl.deleteSync(this.done);
     this.done = null;
+    if (!this.last) return true;
     const took = performance.now() - this.begun;
     if (took < SLOW) return true;
     this.breath = window.setTimeout(
@@ -175,8 +195,7 @@ export class Stage {
 
   private draw(now: number) {
     this.frame = 0;
-    if (!this.shown || !this.seen || document.hidden || (!this.playing && !this.dirty) || !this.ready()) return;
-    this.dirty = false;
+    if (!this.shown || !this.needsDraw() || !this.ready()) return;
     if (this.playing) {
       const step = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
       this.time += step;
@@ -185,6 +204,9 @@ export class Stage {
     this.begun = performance.now();
     this.renderer.render(this.scene, this.camera);
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
+    if (gl.isContextLost()) return;
+    this.drawn ??= new Matrix4();
+    this.drawn.copy(this.camera.matrix);
     this.done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
     this.last = this.playing ? now : 0;
@@ -193,12 +215,14 @@ export class Stage {
 
   /** Shows a scene. Resolves to false when another was asked for meanwhile. */
   async show(name: SceneName, choice: Options): Promise<boolean> {
-    const mine = ++this.asked;
-    const next = await makeScene(name, choice);
-    if (mine !== this.asked) {
+    const mine = makeScene(name, choice);
+    this.loading = mine;
+    const next = await mine;
+    if (mine !== this.loading) {
       next.dispose();
       return false;
     }
+    this.loading = undefined;
     if (this.shown) this.scene.remove(this.shown.root);
     this.shown?.dispose();
     this.shown = next;
@@ -214,6 +238,7 @@ export class Stage {
     this.fit();
     this.back.set(next.water ? WATER : ROOM);
     this.look();
+    this.change();
     return true;
   }
 
@@ -233,22 +258,19 @@ export class Stage {
     this.camera.position.add(moved);
     this.turn.target.copy(to).add(moved);
     this.turn.update();
-    this.change();
+    this.wake();
   }
 
   /** The page's own controls turn, zoom and move the view; `null` gives it back to the reader's hand. */
   drive(choice: Partial<ViewChoice> | null) {
-    const next = { ...(choice ? this.view : FRONT), ...choice };
-    if (this.driven && choice && (Object.keys(FRONT) as (keyof ViewChoice)[]).every((key) => next[key] === this.view[key])) return;
-    this.driven = choice !== null;
-    this.turn.enabled = !this.driven;
-    this.view = next;
+    this.turn.enabled = choice === null;
+    this.view = { ...(choice ? this.view : FRONT), ...choice };
     this.look();
   }
 
   /** Turns the view a little, for the arrow keys. */
   nudge(yaw: number, tilt: number, zoom = 1) {
-    if (this.driven) return;
+    if (!this.turn.enabled) return;
     const from = this.camera.position.clone().sub(this.turn.target);
     const at = new Spherical().setFromVector3(from);
     at.theta -= (yaw * Math.PI) / 180;
@@ -256,7 +278,7 @@ export class Stage {
     at.radius = between(at.radius / zoom, 0.6, 40);
     this.camera.position.setFromSpherical(at).add(this.turn.target);
     this.turn.update();
-    this.change();
+    this.wake();
   }
 
   /** Puts the camera back where the scene starts. */
@@ -267,13 +289,15 @@ export class Stage {
 
   /** Gives back everything it holds. */
   dispose() {
-    this.asked += 1;
+    this.loading = undefined;
     this.playing = false;
     this.seen = false;
     cancelAnimationFrame(this.frame);
     clearTimeout(this.breath);
     this.sized.disconnect();
     this.watched.disconnect();
+    this.resolution?.removeEventListener("change", this.watchRatio);
+    this.renderer.domElement.removeEventListener("webglcontextrestored", this.restored);
     document.removeEventListener("visibilitychange", this.woken);
     this.turn.dispose();
     this.shown?.dispose();
@@ -295,6 +319,8 @@ export class Stage {
   play(on: boolean) {
     this.playing = on;
     this.last = 0;
+    clearTimeout(this.breath);
+    this.breath = 0;
     this.wake();
   }
 
