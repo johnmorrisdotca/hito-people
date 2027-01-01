@@ -11,17 +11,17 @@ async function twoFrames(page: Page) {
 }
 
 async function still(page: Page, before: Awaited<ReturnType<typeof readCounts>>, cancelled = 0) {
-  await twoFrames(page);
+  await page.waitForTimeout(1500);
   const after = await readCounts(page);
   expect(after.draws).toBe(before.draws);
-  expect(after.rafRequests - before.rafRequests).toBe(2 + cancelled);
-  expect(after.rafCallbacks - before.rafCallbacks).toBe(2);
+  expect(after.rafRequests - before.rafRequests).toBe(cancelled);
+  expect(after.rafCallbacks).toBe(before.rafCallbacks);
 }
 
 async function frames(canvas: Locator, count: number) {
   await expect(canvas).toHaveAttribute("data-frames", String(count), { timeout: 60_000 });
   await drainGpu(canvas.page());
-  await twoFrames(canvas.page());
+  await canvas.page().waitForTimeout(1500);
   expect(await canvas.getAttribute("data-frames")).toBe(String(count));
 }
 
@@ -77,9 +77,7 @@ async function firstFrame(page: Page, scene: string) {
   );
   await drainGpu(page);
   const canvas = page.locator("#scene canvas");
-  await canvas.evaluate((node) => {
-    node.dataset.frames = "0";
-  });
+  expect(await canvas.getAttribute("data-frames")).toBe("1");
   return canvas;
 }
 
@@ -105,9 +103,39 @@ test("a change of display alone redraws at the new resolution", async ({ page })
   const display = await page.context().newCDPSession(page);
   for (const [count, deviceScaleFactor] of [2, 1].entries()) {
     await display.send("Emulation.setDeviceMetricsOverride", { ...page.viewportSize()!, mobile: false, deviceScaleFactor });
-    await frames(canvas, count + 1);
+    await frames(canvas, count + 2);
     await expect(canvas).toHaveAttribute("width", String(width * deviceScaleFactor));
   }
+});
+
+test("a turn at zero width appears when the same width returns", async ({ page }) => {
+  const canvas = await paused(page);
+  const box = page.locator("#scene .view");
+  await box.evaluate((node) => {
+    document.querySelector("hito-people")!.drive({ yaw: 30 });
+    node.style.width = "0px";
+  });
+  await twoFrames(page);
+  await still(page, await readCounts(page));
+  expect(await canvas.getAttribute("data-frames")).toBe("1");
+  await box.evaluate((node) => {
+    node.style.width = "";
+  });
+  await frames(canvas, 2);
+});
+
+test("a picture uses a pending resize without a second draw", async ({ page }) => {
+  const canvas = await paused(page);
+  const [actual, expected] = await page.locator("#scene .view").evaluate(async (box) => {
+    const width = Math.floor(box.clientWidth / 2);
+    box.style.width = `${width}px`;
+    const image = new Image();
+    image.src = document.querySelector("hito-people")!.picture()!;
+    await image.decode();
+    return [image.naturalWidth, width];
+  });
+  expect(actual).toBe(expected);
+  await frames(canvas, 1);
 });
 
 test("a pan during resize matches a pan while hidden", async ({ page }) => {
@@ -118,17 +146,17 @@ test("a pan during resize matches a pan while hidden", async ({ page }) => {
     document.querySelector("hito-people")!.drive(pan);
     box.style.height = `${Math.floor(box.clientHeight * 0.7)}px`;
   }, pan);
-  await frames(canvas, 1);
+  await frames(canvas, 2);
   const resized = await canvas.screenshot();
   await page.evaluate(() => document.querySelector("hito-people")!.resetView());
-  await frames(canvas, 2);
+  await frames(canvas, 3);
   expect(resized.equals(await canvas.screenshot())).toBe(false);
   await box.evaluate((box, pan) => {
     box.setAttribute("hidden", "");
     document.querySelector("hito-people")!.drive(pan);
     box.removeAttribute("hidden");
   }, pan);
-  await frames(canvas, 3);
+  await frames(canvas, 4);
   expect(resized.equals(await canvas.screenshot())).toBe(true);
 });
 
@@ -140,16 +168,14 @@ test("a restored canvas has the same light while paused", async ({ page }) => {
     node.addEventListener("webglcontextlost", () => requestAnimationFrame(() => loss.restoreContext()), { once: true });
     loss.loseContext();
   });
-  await frames(canvas, 1);
+  await frames(canvas, 2);
   expect(lit.equals(await canvas.screenshot())).toBe(true);
 });
 
 test("a slow scene change draws only the replacement", async ({ page }) => {
   const canvas = await paused(page);
-  await page.evaluate(() => document.querySelector("hito-people")!.drive({ yaw: 30 }));
-  await frames(canvas, 1);
   await page.route("**/parts/*.js", async (route) => {
-    await twoFrames(page);
+    await frames(canvas, 1);
     await route.continue();
   }, { times: 1 });
   await page.locator('#cards [data-value="robots"]').click();
@@ -159,6 +185,27 @@ test("a slow scene change draws only the replacement", async ({ page }) => {
   await page.reload();
   await firstFrame(page, "robots");
   expect(replacement.equals(await canvas.screenshot())).toBe(true);
+});
+
+test("a turn and a resize repaint the current scene during a slow load", async ({ page }) => {
+  const canvas = await paused(page);
+  const front = await canvas.screenshot();
+  await page.evaluate(() => document.querySelector("hito-people")!.drive({ yaw: 30 }));
+  await frames(canvas, 2);
+  await page.route("**/parts/*.js", async (route) => {
+    await frames(canvas, 3);
+    expect(front.equals(await canvas.screenshot())).toBe(true);
+    const width = await page.locator("#scene .view").evaluate((box) => {
+      box.style.width = `${Math.floor(box.clientWidth / 2)}px`;
+      return box.clientWidth;
+    });
+    await frames(canvas, 4);
+    await expect(canvas).toHaveAttribute("width", String(width));
+    await route.continue();
+  }, { times: 1 });
+  await page.locator('#cards [data-value="robots"]').click();
+  await shows(page, "robots");
+  await frames(canvas, 5);
 });
 
 test("a failed load leaves its replacement alone", async ({ page }) => {
@@ -174,7 +221,7 @@ test("a failed load leaves its replacement alone", async ({ page }) => {
   const failed = page.waitForEvent("requestfailed", (request) => request.url().includes("/parts/"));
   await page.locator('#cards [data-value="robots"]').click();
   await failed;
-  await frames(canvas, 1);
+  await frames(canvas, 2);
 });
 
 test("a new seed draws at the same view and a reset lasts", async ({ page }) => {
@@ -186,14 +233,14 @@ test("a new seed draws at the same view and a reset lasts", async ({ page }) => 
     people.picture();
     people.resetView();
   });
-  await frames(canvas, 1);
+  await frames(canvas, 2);
   expect(front.equals(await canvas.screenshot())).toBe(true);
   const seed = await page.locator("#scene").getAttribute("seed");
   await page.locator("#others").click();
-  await frames(canvas, 2);
+  await frames(canvas, 3);
   expect(front.equals(await canvas.screenshot())).toBe(false);
   await page.locator("#scene").evaluate((node, seed) => node.setAttribute("seed", seed!), seed);
-  await frames(canvas, 3);
+  await frames(canvas, 4);
   expect(front.equals(await canvas.screenshot())).toBe(true);
 });
 
@@ -204,7 +251,7 @@ test("after a pause a turn draws on the first free frame", async ({ page }) => {
     await new Promise(requestAnimationFrame);
     return node.dataset.frames;
   });
-  expect(frames).toBe("1");
+  expect(frames).toBe("2");
 });
 
 for (const action of ["release", "reset"]) {
@@ -216,9 +263,9 @@ for (const action of ["release", "reset"]) {
       else people.resetView();
     }, action);
     await page.evaluate(() => document.querySelector("hito-people")!.drive({ yaw: 30 }));
-    await frames(canvas, 1);
-    await front();
     await frames(canvas, 2);
+    await front();
+    await frames(canvas, 3);
     const before = await readCounts(page);
     await front();
     await still(page, before);
@@ -237,9 +284,7 @@ test("nothing is drawn out of sight", async ({ page }) => {
   });
   await expect(page.locator("#scene")).not.toBeInViewport({ timeout: 60_000 });
   await twoFrames(page);
-  const before = await readCounts(page);
-  await twoFrames(page);
-  expect((await readCounts(page)).draws).toBe(before.draws);
+  await still(page, await readCounts(page));
 });
 
 test("changing scenes frees what they took", async ({ page }) => {

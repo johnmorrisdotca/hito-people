@@ -65,7 +65,7 @@ export class Stage {
   private readonly back = new Color(ROOM);
   private readonly size = this.renderer.getSize(new Vector2());
   private shown?: Shown;
-  private seen = true;
+  private seen = false;
   private drawn?: Matrix4;
   private frame = 0;
   /** The timer of a slow computer's breath between two pictures. */
@@ -77,14 +77,14 @@ export class Stage {
   private time = 0;
   private loading?: Promise<Shown>;
   private view: ViewChoice = FRONT;
-  private readonly sized: ResizeObserver;
+  private readonly sized = new ResizeObserver(() => this.wake());
   private readonly watched: IntersectionObserver;
   private readonly woken = () => this.wake();
   private resolution?: MediaQueryList;
   private readonly watchRatio = () => {
     this.resolution = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
     this.resolution.addEventListener("change", this.watchRatio, { once: true });
-    this.fit();
+    this.wake();
   };
   private readonly restored = () => {
     this.done = null;
@@ -116,11 +116,14 @@ export class Stage {
     this.turn.enablePan = false;
     this.turn.enableZoom = false;
     this.turn.maxPolarAngle = Math.PI * 0.52;
-    this.turn.addEventListener("change", this.woken);
+    this.turn.addEventListener("change", () => {
+      if (this.turn.enabled) this.wake();
+    });
     renderer.domElement.addEventListener("webglcontextrestored", this.restored);
-    this.watchRatio();
-    this.sized = new ResizeObserver(() => this.fit());
     this.sized.observe(box);
+    if ("devicePixelContentBoxSize" in ResizeObserverEntry.prototype) {
+      this.sized.observe(renderer.domElement, { box: "device-pixel-content-box" });
+    } else this.watchRatio();
     this.watched = new IntersectionObserver(([entry]) => {
       this.seen = entry.isIntersecting;
       this.wake();
@@ -129,24 +132,12 @@ export class Stage {
     document.addEventListener("visibilitychange", this.woken);
   }
 
-  private fit() {
-    const [wide, high] = [this.box.clientWidth, this.box.clientHeight];
-    if (!wide || !high) return false;
+  private dimensions() {
+    const { clientWidth: wide, clientHeight: high } = this.box;
+    if (!wide || !high) return;
     const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(6e6 / (wide * high)), 4096 / Math.max(wide, high));
-    const { size } = this;
-    const aspect = wide / high;
-    // a narrow window still shows the whole width of a scene
-    const fov = 32 * Math.min(1.9, Math.max(1, (this.shown?.wide ?? 1.35) / aspect));
-    if (size.x === wide && size.y === high && this.renderer.getPixelRatio() === ratio && this.camera.aspect === aspect && this.camera.fov === fov) return true;
-    size.set(wide, high);
-    this.renderer.setPixelRatio(ratio);
-    this.renderer.setSize(wide, high);
-    this.camera.aspect = aspect;
-    this.camera.fov = fov;
-    this.camera.updateProjectionMatrix();
-    if (this.view.panX || this.view.panY) this.look();
-    this.change();
-    return true;
+    const resized = this.size.x !== wide || this.size.y !== high || this.renderer.getPixelRatio() !== ratio;
+    return { wide, high, ratio, resized };
   }
 
   private change() {
@@ -154,16 +145,16 @@ export class Stage {
     this.wake();
   }
 
-  private needsDraw() {
-    if (this.loading || !this.seen || document.hidden || this.renderer.getContext().isContextLost()) return false;
-    if (this.playing || !this.drawn) return true;
+  private needsDraw(size = this.dimensions()) {
+    if (!this.shown || !this.seen || document.hidden || this.renderer.getContext().isContextLost()) return false;
+    if (this.playing || size?.resized || !this.drawn) return true;
     this.camera.updateMatrix();
     return !this.camera.matrix.equals(this.drawn);
   }
 
   /** Asks for one more picture, unless one is already on its way. */
   private wake() {
-    if (!this.frame && !this.breath && this.shown && this.needsDraw()) this.frame = requestAnimationFrame((now) => this.draw(now));
+    if (!this.frame && !this.breath && this.needsDraw()) this.frame = requestAnimationFrame((now) => this.draw(now));
   }
 
   /**
@@ -193,16 +184,16 @@ export class Stage {
   }
 
   private draw(now: number) {
-    const sized = this.fit();
     this.frame = 0;
-    if (!sized || !this.shown || !this.needsDraw() || !this.ready()) return;
+    const size = this.dimensions();
+    if (!size || !this.shown || !this.needsDraw(size) || !this.ready()) return;
     if (this.playing) {
       const step = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
       this.time += step;
       this.shown.update(this.time, step);
     }
     this.begun = performance.now();
-    this.render();
+    this.render(size);
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
     if (gl.isContextLost()) return;
     this.done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -211,7 +202,21 @@ export class Stage {
     if (this.playing) this.wake();
   }
 
-  private render() {
+  private render(size = this.dimensions()) {
+    if (size?.resized) {
+      const { wide, high, ratio } = size;
+      this.size.set(wide, high);
+      this.renderer.setDrawingBufferSize(wide, high, ratio);
+      this.renderer.domElement.style.width = `${wide}px`;
+      this.renderer.domElement.style.height = `${high}px`;
+    }
+    if (size?.resized || !this.drawn) {
+      const aspect = this.size.x / this.size.y;
+      this.camera.aspect = aspect;
+      this.camera.fov = 32 * Math.min(1.9, Math.max(1, (this.shown?.wide ?? 1.35) / aspect));
+      this.camera.updateProjectionMatrix();
+      if (this.view.panX || this.view.panY) this.look();
+    }
     if (!this.sky) {
       const sky = new Scene();
       sky.background = new Color("#8fb0bd");
@@ -253,7 +258,6 @@ export class Stage {
     this.ground.visible = !next.water && !bare;
     this.shade.visible = !next.water && bare;
     this.scene.background = bare ? null : this.back;
-    this.fit();
     this.back.set(next.water ? WATER : ROOM);
     this.look();
     this.change();
@@ -276,7 +280,6 @@ export class Stage {
     this.camera.position.add(moved);
     this.turn.target.copy(to).add(moved);
     this.turn.update();
-    this.wake();
   }
 
   /** The page's own controls turn, zoom and move the view; `null` gives it back to the reader's hand. */
@@ -284,6 +287,7 @@ export class Stage {
     this.turn.enabled = choice === null;
     this.view = choice ?? FRONT;
     this.look();
+    this.wake();
   }
 
   /** Turns the view a little, for the arrow keys. */
@@ -325,7 +329,6 @@ export class Stage {
 
   scare() {
     this.shown?.scare?.();
-    this.change();
   }
 
   play(on: boolean) {
