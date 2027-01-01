@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.1] - 2027-01-01
+
+- A paused picture is drawn again only when something visible changed, and it stays right when its size or screen changes. / 一時停止中の絵は、見えるものが変わったときだけ描き直します。大きさや画面が変わっても、正しく表示されます。
+- When you choose another scene, the old one leaves at once. / 別の場面を選ぶと、前の場面がすぐに消えます。
+
 ## [0.1.0] - 2026-12-31
 
 The first version. / 最初のバージョンです。

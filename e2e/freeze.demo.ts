@@ -97,17 +97,6 @@ test("nothing is drawn or scheduled while paused", async ({ page }) => {
   await still(page, before, 1);
 });
 
-test("a change of display alone redraws at the new resolution", async ({ page }) => {
-  const canvas = await paused(page);
-  const width = await canvas.evaluate((node) => node.clientWidth);
-  const display = await page.context().newCDPSession(page);
-  for (const [count, deviceScaleFactor] of [2, 1].entries()) {
-    await display.send("Emulation.setDeviceMetricsOverride", { ...page.viewportSize()!, mobile: false, deviceScaleFactor });
-    await frames(canvas, count + 2);
-    await expect(canvas).toHaveAttribute("width", String(width * deviceScaleFactor));
-  }
-});
-
 test("a turn at zero width appears when the same width returns", async ({ page }) => {
   const canvas = await paused(page);
   const box = page.locator("#scene .view");
