@@ -185,6 +185,7 @@ export class Stage {
       next.dispose();
       return false;
     }
+    if (this.shown) this.scene.remove(this.shown.root);
     this.shown?.dispose();
     this.shown = next;
     this.scene.add(next.root);

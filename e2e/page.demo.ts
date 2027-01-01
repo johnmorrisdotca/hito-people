@@ -33,6 +33,21 @@ test("a card shows its people, and each has an address", async ({ page }) => {
   await expect(page.locator("#facts-name")).not.toHaveText("Visitors in a hall");
 });
 
+test("the scene before is gone when another card is chosen", async ({ page }) => {
+  await page.goto("/standing/");
+  await shows(page, "person");
+  const picture = () => page.locator("#scene").evaluate((people) => (people as HTMLElement & { picture(): string }).picture());
+  const alone = await picture();
+  for (const scene of ["keepers", "waders", "robots", "attendants"]) {
+    await page.locator("#scene").evaluate((people, name) => people.setAttribute("scene", name), scene);
+    await shows(page, scene);
+    expect(await picture()).not.toBe(alone);
+    await page.locator("#scene").evaluate((people) => people.setAttribute("scene", "person"));
+    await shows(page, "person");
+    expect((await picture()) === alone, `nothing of ${scene} is left`).toBe(true);
+  }
+});
+
 test("the search and the kinds narrow the cards", async ({ page }) => {
   await page.goto("/");
   await page.locator("#find").fill("hoodie");
