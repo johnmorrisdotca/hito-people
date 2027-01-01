@@ -17,6 +17,7 @@ import {
   Vector2,
   Vector3,
   WebGLRenderer,
+  type WebGLRenderTarget,
 } from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { Options } from "./attrs.ts";
@@ -62,6 +63,7 @@ export class Stage {
   /** Holds only the shadows, for people with nothing behind them. */
   private readonly shade = new Mesh(this.ground.geometry, new ShadowMaterial({ opacity: 0.22 }));
   private readonly back = new Color(ROOM);
+  private readonly size = this.renderer.getSize(new Vector2());
   private shown?: Shown;
   private seen = true;
   private drawn?: Matrix4;
@@ -86,9 +88,11 @@ export class Stage {
   };
   private readonly restored = () => {
     this.done = null;
+    this.sky?.dispose();
+    this.sky = undefined;
     this.change();
   };
-  private readonly sky: { dispose: () => void };
+  private sky?: WebGLRenderTarget;
 
   constructor(box: HTMLElement) {
     this.box = box;
@@ -98,13 +102,6 @@ export class Stage {
     renderer.shadowMap.type = PCFShadowMap;
     box.append(renderer.domElement);
     scene.background = this.back;
-    const sky = new Scene();
-    sky.background = new Color("#8fb0bd");
-    const light = new PMREMGenerator(renderer);
-    const around = light.fromScene(sky);
-    this.sky = around;
-    scene.environment = around.texture;
-    light.dispose();
     scene.environmentIntensity = 0.5;
     const sun = new DirectionalLight("#fff4e4", 3);
     sun.position.set(3, 7, 5);
@@ -134,13 +131,14 @@ export class Stage {
 
   private fit() {
     const [wide, high] = [this.box.clientWidth, this.box.clientHeight];
-    if (!wide || !high) return;
+    if (!wide || !high) return false;
     const ratio = Math.min(devicePixelRatio, 2, Math.sqrt(6e6 / (wide * high)), 4096 / Math.max(wide, high));
-    const size = this.renderer.getSize(new Vector2());
+    const { size } = this;
     const aspect = wide / high;
     // a narrow window still shows the whole width of a scene
     const fov = 32 * Math.min(1.9, Math.max(1, (this.shown?.wide ?? 1.35) / aspect));
-    if (size.x === wide && size.y === high && this.renderer.getPixelRatio() === ratio && this.camera.aspect === aspect && this.camera.fov === fov) return;
+    if (size.x === wide && size.y === high && this.renderer.getPixelRatio() === ratio && this.camera.aspect === aspect && this.camera.fov === fov) return true;
+    size.set(wide, high);
     this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(wide, high);
     this.camera.aspect = aspect;
@@ -148,6 +146,7 @@ export class Stage {
     this.camera.updateProjectionMatrix();
     if (this.view.panX || this.view.panY) this.look();
     this.change();
+    return true;
   }
 
   private change() {
@@ -194,30 +193,49 @@ export class Stage {
   }
 
   private draw(now: number) {
+    const sized = this.fit();
     this.frame = 0;
-    if (!this.shown || !this.needsDraw() || !this.ready()) return;
+    if (!sized || !this.shown || !this.needsDraw() || !this.ready()) return;
     if (this.playing) {
       const step = this.last ? Math.min(0.1, (now - this.last) / 1000) : 0;
       this.time += step;
       this.shown.update(this.time, step);
     }
     this.begun = performance.now();
-    this.renderer.render(this.scene, this.camera);
+    this.render();
     const gl = this.renderer.getContext() as WebGL2RenderingContext;
     if (gl.isContextLost()) return;
-    this.drawn ??= new Matrix4();
-    this.drawn.copy(this.camera.matrix);
     this.done = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     gl.flush();
     this.last = this.playing ? now : 0;
     if (this.playing) this.wake();
   }
 
+  private render() {
+    if (!this.sky) {
+      const sky = new Scene();
+      sky.background = new Color("#8fb0bd");
+      const light = new PMREMGenerator(this.renderer);
+      this.sky = light.fromScene(sky);
+      this.scene.environment = this.sky.texture;
+      light.dispose();
+    }
+    this.renderer.render(this.scene, this.camera);
+    this.drawn ??= new Matrix4();
+    this.drawn.copy(this.camera.matrix);
+  }
+
   /** Shows a scene. Resolves to false when another was asked for meanwhile. */
   async show(name: SceneName, choice: Options): Promise<boolean> {
     const mine = makeScene(name, choice);
     this.loading = mine;
-    const next = await mine;
+    let next: Shown;
+    try {
+      next = await mine;
+    } catch (error) {
+      if (mine !== this.loading) return false;
+      throw error;
+    }
     if (mine !== this.loading) {
       next.dispose();
       return false;
@@ -251,7 +269,7 @@ export class Stage {
     at.theta -= (yaw * Math.PI) / 180;
     at.phi = between(at.phi - (tilt * Math.PI) / 180, 0.05, Math.PI * 0.52);
     at.radius = between(at.radius / zoom, 0.6, 40);
-    const metres = (2 * at.radius * Math.tan((this.camera.fov * Math.PI) / 360)) / (this.box.clientHeight || 1);
+    const metres = (2 * at.radius * Math.tan((this.camera.fov * Math.PI) / 360)) / this.size.y;
     this.camera.position.setFromSpherical(at).add(to);
     this.camera.lookAt(to);
     const moved = new Vector3(-panX * metres, panY * metres, 0).applyQuaternion(this.camera.quaternion);
@@ -262,9 +280,9 @@ export class Stage {
   }
 
   /** The page's own controls turn, zoom and move the view; `null` gives it back to the reader's hand. */
-  drive(choice: Partial<ViewChoice> | null) {
+  drive(choice: ViewChoice | null) {
     this.turn.enabled = choice === null;
-    this.view = { ...(choice ? this.view : FRONT), ...choice };
+    this.view = choice ?? FRONT;
     this.look();
   }
 
@@ -279,12 +297,6 @@ export class Stage {
     this.camera.position.setFromSpherical(at).add(this.turn.target);
     this.turn.update();
     this.wake();
-  }
-
-  /** Puts the camera back where the scene starts. */
-  reset() {
-    this.view = FRONT;
-    this.look();
   }
 
   /** Gives back everything it holds. */
@@ -305,7 +317,7 @@ export class Stage {
     this.ground.geometry.dispose();
     this.ground.material.dispose();
     this.shade.material.dispose();
-    this.sky.dispose();
+    this.sky?.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
@@ -319,6 +331,8 @@ export class Stage {
   play(on: boolean) {
     this.playing = on;
     this.last = 0;
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
     clearTimeout(this.breath);
     this.breath = 0;
     this.wake();
@@ -326,7 +340,7 @@ export class Stage {
 
   /** What the window shows now, as a picture. */
   picture(): string {
-    this.renderer.render(this.scene, this.camera);
+    this.render();
     return this.renderer.domElement.toDataURL("image/jpeg", 0.8);
   }
 }
