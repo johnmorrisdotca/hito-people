@@ -76,6 +76,15 @@ const upper = sym(
       [...SHOULDER, 0.043],
       [0.215, 0.53, 0.06, 0.036],
       [...ELBOW, 0.03],
+    ],
+    0.025,
+  ),
+);
+/** The forearm has a net of its own: at rest it lies so near the knee that one net would grow the two together. */
+const fore = sym(
+  chain(
+    [
+      [...ELBOW, 0.03],
       [0.235, 0.37, 0.145, 0.031],
       [...WRIST, 0.02],
     ],
@@ -194,7 +203,8 @@ const paint = (p: THREE.Vector3, n: THREE.Vector3, open: number) => {
 };
 function geometryOf(parts: THREE.BufferGeometry[]) {
   const sizes = parts.map((q) => q.getAttribute("position").count),
-    hand0 = sizes[0] + sizes[1],
+    fore0 = sizes[0] + sizes[1],
+    hand0 = fore0 + sizes[2],
     g = mergeGeometries(parts),
     pos = g.getAttribute("position").array,
     n = pos.length / 3,
@@ -207,10 +217,10 @@ function geometryOf(parts: THREE.BufferGeometry[]) {
       z = pos[i * 3 + 2],
       w = new Array<number>(B.N).fill(0),
       s = x > 0 ? 0 : 3,
-      headed = i >= sizes[0] && i < hand0,
+      headed = i >= sizes[0] && i < fore0,
       handed = i >= hand0,
       arm = upper(x, y, z) - Math.min(torso(x, y, z), legs(x, y, z));
-    const reach = headed ? 0 : handed ? 1 : ramp(0.016, -0.01, arm) * ramp(0.09, 0.15, Math.abs(x)) * ramp(0.24, 0.29, y),
+    const reach = headed ? 0 : i >= fore0 ? 1 : ramp(0.016, -0.01, arm) * ramp(0.09, 0.15, Math.abs(x)) * ramp(0.24, 0.29, y),
       lo = ramp(ELBOW[1] + 0.045, ELBOW[1] - 0.045, y),
       ha = ramp(WRIST[1] + 0.022, WRIST[1] - 0.02, y + (z - WRIST[2]) * -0.3);
     w[B.UpL + s] = handed ? 0 : reach * (1 - lo);
@@ -287,5 +297,6 @@ export const waderGeometry = () =>
   (shared ??= Promise.all([
     net(body, [-0.46, -0.01, -1.3], [0.46, 0.74, 0.4], 0.0165, { paint }),
     net(gilled, [-0.29, 0.66, -0.2], [0.29, 1.03, 0.29], 0.0084, { paint }),
+    net(fore, [-0.31, 0.26, 0.02], [0.31, 0.49, 0.25], 0.0125, { paint }),
     net(hand, [-0.29, 0.2, 0.19], [0.29, 0.33, 0.33], 0.0064, { paint }),
   ]).then((parts) => ({ body: geometryOf(parts), gills: feathers() })));

@@ -1,4 +1,4 @@
-import { type Mesh, MeshPhysicalMaterial, Vector3 } from "three";
+import { type Mesh, MeshPhysicalMaterial, type SkinnedMesh, Vector3 } from "three";
 import { expect, test } from "vitest";
 import { createWaders, WADER_DOES, WADER_DOES_NAMES, WADER_FAMILIES, WADER_HEIGHT, WADER_NAME, type WaderPlace } from "../src/aliens/index.ts";
 
@@ -66,6 +66,28 @@ test("holds its hands out to what comes near", async () => {
     return group.waders[0].group.getObjectsByProperty("type", "Bone")[5].position.z;
   };
   expect(await hand(0.6)).toBeGreaterThan((await hand(6)) + 0.03);
+});
+
+test("a hand that reaches out pulls no skin along from the knee", async () => {
+  const group = await createWaders({ places: [{ at: [0, 0, 0], turn: 0, does: "touch" }], look: { x: 0.6, y: 1, z: 0.9 } });
+  run(group, 20);
+  group.group.updateMatrixWorld(true);
+  const mesh = group.waders[0].group.children[0] as SkinnedMesh;
+  const at = mesh.geometry.getAttribute("position");
+  const corners = mesh.geometry.getIndex()?.array ?? [];
+  const [a, b] = [new Vector3(), new Vector3()];
+  let longest = 0;
+  for (let i = 0; i < corners.length; i += 3)
+    for (const [p, q] of [
+      [corners[i], corners[i + 1]],
+      [corners[i + 1], corners[i + 2]],
+    ]) {
+      const still = a.fromBufferAttribute(at, p).distanceTo(b.fromBufferAttribute(at, q));
+      longest = Math.max(longest, mesh.getVertexPosition(p, a).distanceTo(mesh.getVertexPosition(q, b)) - still);
+    }
+  expect(corners.length).toBeGreaterThan(0);
+  // the armpit gives about 6 cm; a string of skin was 39 cm long
+  expect(longest).toBeLessThan(0.1);
 });
 
 test("takes the scene's own light and gives everything back", async () => {
