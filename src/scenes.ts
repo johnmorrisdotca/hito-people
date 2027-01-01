@@ -293,6 +293,69 @@ async function robots(seed: number): Promise<Shown> {
   };
 }
 
+async function waders(seed: number): Promise<Shown> {
+  const { createWaders } = await import("./aliens/index.ts");
+  const root = new Group();
+  const ball = visitor("#ffb45e");
+  const group = await createWaders({ count: 3, seed, look: ball.thing.position });
+  root.add(group.group, ball.thing);
+  const update = (time: number, step: number) => {
+    ball.move(time, 1);
+    group.update(time, step);
+  };
+  for (let i = 0; i < 40; i++) update(0, 0.05);
+  return {
+    root,
+    from: new Vector3(0.9, 1.15, 3.6),
+    to: new Vector3(0, 0.5, 0),
+    update,
+    dispose: () => {
+      group.dispose();
+      ball.dispose();
+    },
+  };
+}
+
+/** Two who stand by, and one who walks a round behind them. */
+async function attendants(seed: number): Promise<Shown> {
+  const { createAttendants } = await import("./robots/index.ts");
+  const root = new Group();
+  const ball = visitor("#2fa8c8");
+  const group = await createAttendants({
+    look: ball.thing.position,
+    places: [
+      { at: [-0.75, 0, 0.3], turn: 0.25, does: "show", seed: seed + 0.2 },
+      { at: [0.8, 0, 0.1], turn: -0.3, does: "watch", seed: seed + 5.1 },
+      {
+        at: [0, 0, -1],
+        turn: 0,
+        does: "walk",
+        seed: seed + 1.4,
+        path: [
+          [-2, 0, -0.9],
+          [2, 0, -1.1],
+          [2.2, 0, -2.6],
+          [-2.2, 0, -2.4],
+        ],
+      },
+    ],
+  });
+  root.add(group.group, ball.thing);
+  return {
+    root,
+    from: new Vector3(0.9, 1.6, 4.9),
+    to: new Vector3(0, 1, -0.3),
+    update: (time, step) => {
+      ball.move(time, 1.5);
+      group.update(time, step);
+    },
+    dispose: () => {
+      group.dispose();
+      ball.dispose();
+    },
+  };
+}
+
 /** @internal Makes a scene from the choices of the element. */
 export function makeScene(name: SceneName, options: Options): Promise<Shown> {
   const choice: Choice = { seed: 1, pose: "stand", outfit: options.uniform ? "uniform" : "everyday", ...options };
@@ -301,6 +364,8 @@ export function makeScene(name: SceneName, options: Options): Promise<Shown> {
   if (name === "swimmers") return swimmers(choice.seed);
   if (name === "diver") return diver(choice.seed);
   if (name === "keepers") return keepers(choice.seed);
+  if (name === "waders") return waders(choice.seed);
   if (name === "robots") return robots(choice.seed);
+  if (name === "attendants") return attendants(choice.seed);
   return person(choice);
 }

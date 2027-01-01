@@ -11,6 +11,8 @@ export function madeWith({ scene = "visitors", pose = "stand" }: Options): { cal
   if (scene === "visitors" || scene === "belt") return { call: "createVisitors", entry: PACKAGE };
   if (scene === "diver") return { call: "createDiver", entry: PACKAGE };
   if (scene === "keepers") return { call: "createKeepers", entry: `${PACKAGE}/aliens` };
+  if (scene === "waders") return { call: "createWaders", entry: `${PACKAGE}/aliens` };
+  if (scene === "attendants") return { call: "createAttendants", entry: `${PACKAGE}/robots` };
   if (scene === "robots") return { call: "createRobots", entry: `${PACKAGE}/robots` };
   if (scene === "swimmers" || (scene === "person" && STEADY.includes(pose))) return { call: "createPerson", entry: PACKAGE };
   return { call: "createCrowd", entry: PACKAGE };
@@ -38,7 +40,7 @@ export function threeCode(options: Options): string {
     return `${start}const crowd = await createCrowd({ seed: ${seed} });\nfor (let i = 0; i < 18; i++) crowd.add({ x: i % 6, z: -Math.floor(i / 6), pose: "cheer", near: true });\nscene.add(crowd.group);\n${frame("crowd.update(time, step);")}`;
   if (scene === "diver")
     return `${start}const diver = await createDiver({ seed: ${seed}, lamp: true });\nscene.add(diver.root);\n${frame('diver.swim(time, { stroke: "frog" });')}`;
-  if (scene === "keepers" || scene === "robots")
+  if (scene === "keepers" || scene === "waders" || scene === "robots" || scene === "attendants")
     return `${start}const ${scene} = await ${call}({ seed: ${seed}, count: 3 });\nscene.add(${scene}.group);\n${frame(`${scene}.update(time, step);`)}`;
   if (scene === "swimmers")
     return `${start}const swimmer = await createPerson({ seed: ${seed}, pose: "tread", outfit: "shorts", ring: "#e2574c" });\nscene.add(swimmer.root);\n${frame("swimmer.update(time);")}`;

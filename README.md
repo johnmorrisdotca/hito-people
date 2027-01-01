@@ -130,7 +130,7 @@ import "@johnmorrisdotca/hito-people/element";
 
 | Attribute / 属性 | What it does / はたらき |
 | --- | --- |
-| `scene` | `visitors` `belt` `crowd` `person` `swimmers` `diver` `keepers` `robots` |
+| `scene` | `visitors` `belt` `crowd` `person` `swimmers` `diver` `keepers` `waders` `robots` `attendants` |
 | `seed` | Who comes, and what they do / だれが来て何をするか |
 | `pose` `outfit` `age` `clothes` `uniform` `job` `height` | For the scene `person` / `person` のとき |
 | `paused` | Starts as a still picture / 止まった状態で始める |
@@ -291,7 +291,7 @@ The guide [Aliens and robots](docs/guides/aliens-and-robots.md) shows the others
 | `@johnmorrisdotca/hito-people/element` | The tag `<hito-people>` / タグ `<hito-people>` |
 | `@johnmorrisdotca/hito-people/react` | The React component / Reactのコンポーネント |
 | `@johnmorrisdotca/hito-people/embed` | Code to put on a page, without three.js / ページに置くコード（three.js不要） |
-| `@johnmorrisdotca/hito-people/aliens` | The Keepers / 守り手（宇宙人） |
+| `@johnmorrisdotca/hito-people/aliens` | Keepers and Waders / 守り手、浅瀬の民（宇宙人） |
 | `@johnmorrisdotca/hito-people/robots` | Robots / ロボット |
 
 | Call / 呼び出し | What it does / はたらき |

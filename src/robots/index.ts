@@ -1,5 +1,7 @@
 import { Group, type Mesh } from "three";
 import { type Random, seeded } from "../random.ts";
+import { Attendant, type AttendantPlace } from "./attendant.ts";
+import { bodyParts } from "./body.ts";
 import type { P3 } from "./build.ts";
 import { type Drawing, drawing } from "./drawing.ts";
 import { Heron, type HeronPlace, sleepers } from "./heron.ts";
@@ -7,12 +9,13 @@ import { type Look, plain, type Shade } from "./look.ts";
 import { Metals } from "./metal.ts";
 import { type CleanerPlace, Feeder, type FeederPlace, FloorPolisher, GlassCleaner, type PolisherPlace } from "./tools.ts";
 
+export { ATTENDANT_DOES, ATTENDANT_DOES_NAMES, ATTENDANT_HEIGHT, type AttendantDoes, type AttendantPlace } from "./attendant.ts";
 export type { HeronPlace } from "./heron.ts";
 export type { Look, Point, Shade } from "./look.ts";
 export type { CleanerPlace, FeederPlace, PolisherPlace } from "./tools.ts";
 
 /**
- * The kinds of robots.
+ * The kinds of robots. `createAttendants` makes the attendants, and `createRobots` all the others.
  *
  * @example
  * ```ts
@@ -21,7 +24,7 @@ export type { CleanerPlace, FeederPlace, PolisherPlace } from "./tools.ts";
  * console.log(ROBOTS.join(", "));
  * ```
  */
-export const ROBOTS = ["heron", "cleaner", "feeder", "polisher"] as const;
+export const ROBOTS = ["heron", "cleaner", "feeder", "polisher", "attendant"] as const;
 /**
  * One of the kinds in `ROBOTS`.
  *
@@ -49,6 +52,7 @@ export const ROBOT_NAMES: Record<RobotKind, readonly [english: string, japanese:
   cleaner: ["Glass cleaner", "ガラスみがきロボット"],
   feeder: ["Feeder on a rail", "レールのえさやりロボット"],
   polisher: ["Floor polisher", "床みがきロボット"],
+  attendant: ["Attendant, in the shape of a person", "案内ロボット（人の形）"],
 };
 
 /**
@@ -162,3 +166,102 @@ export class Robots {
  * ```
  */
 export const createRobots = (options: RobotsOptions = {}) => new Robots(options);
+
+/**
+ * What `createAttendants` can be told. Everything has a default.
+ *
+ * @example
+ * ```ts
+ * import { type AttendantsOptions, createAttendants } from "@johnmorrisdotca/hito-people/robots";
+ *
+ * const options: AttendantsOptions = { count: 2, shell: "#c9d6dd" };
+ * console.log((await createAttendants(options)).attendants.length);
+ * ```
+ */
+export interface AttendantsOptions {
+  /** How many, in a loose row that faces +z. Not used when `places` says where each one stands. */
+  count?: number;
+  places?: readonly AttendantPlace[];
+  /** What they look at, and show with a hand. */
+  look?: Look;
+  /** The colour of the painted shells. */
+  shell?: string;
+  seed?: number;
+  random?: Random;
+  shade?: Shade;
+}
+
+const line = (count: number, random: Random): AttendantPlace[] =>
+  Array.from({ length: count }, (_, i) => ({
+    at: [(i - (count - 1) / 2) * 1.15, 0, (random() - 0.5) * 0.7],
+    turn: (random() - 0.5) * 0.7,
+    does: (["show", "watch"] as const)[i % 2],
+    height: 1.9 + random() * 0.14,
+    seed: 1 + random() * 9,
+  }));
+
+/**
+ * A group of attendants. `createAttendants` makes it. Add `group` to a scene and call `update` for every picture.
+ *
+ * @param attendants - The robots in it.
+ * @param metals - What they are made of.
+ *
+ * @example
+ * ```ts
+ * import { type Attendants, createAttendants } from "@johnmorrisdotca/hito-people/robots";
+ *
+ * const attendants: Attendants = await createAttendants();
+ * attendants.update(0, 1 / 60);
+ * attendants.dispose();
+ * ```
+ */
+export class Attendants {
+  readonly group = new Group();
+  readonly attendants: readonly Attendant[];
+  private metals: Metals;
+  constructor(attendants: readonly Attendant[], metals: Metals) {
+    this.attendants = attendants;
+    this.metals = metals;
+    for (const one of attendants) this.group.add(one.group);
+  }
+  /** `time` is in seconds since the start, `step` since the last call. */
+  update(_time: number, step: number) {
+    for (const one of this.attendants) one.update(Math.min(step, 0.1));
+  }
+  dispose() {
+    this.group.traverse((thing) => (thing as Mesh).geometry?.dispose());
+    this.metals.dispose();
+  }
+}
+
+/**
+ * Makes attendants: robots in the shape of a person, who stand by, show the way or walk a round.
+ *
+ * @param options - How many there are, or where each one stands, and what they look at.
+ * @returns The group, once its shape is made.
+ *
+ * @example
+ * ```ts
+ * import { createAttendants } from "@johnmorrisdotca/hito-people/robots";
+ *
+ * const attendants = await createAttendants({ count: 2, seed: 3 });
+ * attendants.update(0, 1 / 60);
+ * console.log(attendants.attendants.length);
+ * ```
+ */
+export async function createAttendants({
+  count = 3,
+  places,
+  look = () => null,
+  shell,
+  seed = 1,
+  random = seeded(seed),
+  shade = plain,
+}: AttendantsOptions = {}) {
+  const metals = new Metals(shade, shell);
+  const parts = await bodyParts(metals);
+  return new Attendants(
+    (places ?? line(count, random)).map((place) => new Attendant(parts, place, look)),
+    metals,
+  );
+}

@@ -10,7 +10,7 @@ import { ITEMS } from "../demo/catalogue.ts";
 const root = resolve(import.meta.dirname, "..");
 const only = process.argv.slice(2);
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml" };
-const CLOSER = { visitors: 2, "moving-walkway": 1.7, "cheering-crowd": 1.7, keepers: 1.4, robots: 1.35, swimmers: 1.25, "scuba-diver": 1.3 };
+const CLOSER = { visitors: 2, "moving-walkway": 1.7, "cheering-crowd": 1.7, keepers: 1.4, waders: 2.9, robots: 1.35, attendants: 1.1, swimmers: 1.25, "scuba-diver": 1.3 };
 mkdirSync(join(root, "demo", "cards"), { recursive: true });
 const browser = await chromium.launch({ args: [...SOFTWARE_GL_ARGS], executablePath: process.env.CHROMIUM || undefined });
 try {

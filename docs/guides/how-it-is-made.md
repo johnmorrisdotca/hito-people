@@ -38,6 +38,6 @@ console.log(one.bones.head.quaternion.equals(two.bones.head.quaternion));
 
 ## Aliens and robots
 
-The Keepers and the robots have imports of their own, and use nothing of the people. A page that shows only them does not load the body.
+The aliens and the robots have imports of their own, and use nothing of the people. A page that shows only them does not load the body.
 
 `NOTICE.md` names every source and its licence.

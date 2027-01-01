@@ -340,7 +340,7 @@ export const AGE_NAMES: Record<Age, readonly [english: string, japanese: string]
  * console.log(SCENES.join(", "));
  * ```
  */
-export const SCENES = ["visitors", "belt", "crowd", "person", "swimmers", "diver", "keepers", "robots"] as const;
+export const SCENES = ["visitors", "belt", "crowd", "person", "swimmers", "diver", "keepers", "waders", "robots", "attendants"] as const;
 /**
  * One of the scenes in `SCENES`.
  *
@@ -372,7 +372,9 @@ export const SCENE_NAMES: Record<SceneName, readonly [english: string, japanese:
   swimmers: ["Swimmers", "泳ぐ人たち"],
   diver: ["A scuba diver", "スキューバダイバー"],
   keepers: ["The Keepers, aliens", "宇宙人のキーパー"],
+  waders: ["The Waders, aliens", "浅瀬の民（宇宙人）"],
   robots: ["Robots at work", "働くロボット"],
+  attendants: ["Attendants, robots like people", "人の形の案内ロボット"],
 };
 
 /** What is behind the people in `<hito-people>`: a plain room or water, or nothing, so that your page shows through. */

@@ -167,11 +167,31 @@ export const ITEMS: readonly Item[] = [
     options: { scene: "keepers", seed: 4 },
   },
   {
+    id: "waders",
+    kind: "beings",
+    name: ["The Waders, aliens", "浅瀬の民（宇宙人）"],
+    about: [
+      "Small amphibious people with feathered gills and a long tail. They squat, hold out webbed hands and swim.",
+      "羽のようなえらと長い尾を持つ、小さな水陸両生の宇宙人です。しゃがみ、水かきのある手をのばし、泳ぎます。",
+    ],
+    options: { scene: "waders", seed: 3 },
+  },
+  {
     id: "robots",
     kind: "beings",
     name: ["Robots at work", "働くロボット"],
     about: ["Herons on three legs, a feeder on a rail and a floor polisher.", "三本足のサギ型ロボット、レールの上のえさやり係、床みがきロボットです。"],
     options: { scene: "robots", seed: 2 },
+  },
+  {
+    id: "attendants",
+    kind: "beings",
+    name: ["Attendants, robots like people", "人の形の案内ロボット"],
+    about: [
+      "Tall, slim robots with a dark glass face. They stand by, show the way with a hand and walk a round.",
+      "暗いガラスの顔をした、背の高い細身のロボットです。そばに立ち、手で案内し、歩いて見回ります。",
+    ],
+    options: { scene: "attendants", seed: 2 },
   },
 ];
 

@@ -45,8 +45,8 @@ try {
   writeFileSync(
     join(project, "use.js"),
     `import { createCrowd, createDiver, createPerson, createVisitors } from ${JSON.stringify(about.name)};
-import { createKeepers } from ${JSON.stringify(`${about.name}/aliens`)};
-import { createRobots } from ${JSON.stringify(`${about.name}/robots`)};
+import { createKeepers, createWaders } from ${JSON.stringify(`${about.name}/aliens`)};
+import { createAttendants, createRobots } from ${JSON.stringify(`${about.name}/robots`)};
 import { embedCode } from ${JSON.stringify(`${about.name}/embed`)};
 import { defineHitoPeople } from ${JSON.stringify(`${about.name}/element`)};
 import { HitoPeople } from ${JSON.stringify(`${about.name}/react`)};
@@ -62,8 +62,8 @@ people.update(1);
 const diver = await createDiver();
 diver.swim(1);
 if (one.root.children.length !== 1 || crowd.size !== 1 || people.people.length !== 3 || !Number.isFinite(diver.mouth.x)) throw new Error("the people");
-const [keepers, robots] = [await createKeepers({ count: 1 }), createRobots({ count: 1 })];
-for (const beings of [keepers, robots]) {
+const all = [await createKeepers({ count: 1 }), await createWaders({ count: 1 }), createRobots({ count: 1 }), await createAttendants({ count: 1 })];
+for (const beings of all) {
   beings.update(1, 0.1);
   if (!beings.group.children.length) throw new Error("the aliens and robots");
 }

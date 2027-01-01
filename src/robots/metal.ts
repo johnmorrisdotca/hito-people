@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Shade } from "./look.ts";
 import { NOISE } from "./noise.ts";
 
-/** The colour of every working light on the robots. */
+/** The colour of the working lights on the machines. */
 export const AMBER = "#ffa53a";
 
 /** Painted or bare metal that has worked for a long time: fine scratches, dust in the corners, thin joints. */
@@ -34,7 +34,7 @@ export class Metals {
   readonly rubber: THREE.Material;
   readonly copper: THREE.Material;
   readonly lens: THREE.Material;
-  private lights = new Map<number, THREE.MeshBasicMaterial>();
+  private lights = new Map<string, THREE.MeshBasicMaterial>();
   constructor(shade: Shade, shell = "#d9dad4") {
     const made = {
       shell: shade(worn(shell, 0.3, 0, { dirt: 0.22, clear: 0.7 }), { key: "hito-robot-metal" }),
@@ -54,10 +54,11 @@ export class Metals {
     this.copper = made.copper;
     this.lens = made.lens;
   }
-  /** Amber light, `power` times as bright as white paper. */
-  light(power: number) {
-    const known = this.lights.get(power) ?? new THREE.MeshBasicMaterial({ color: new THREE.Color(AMBER).multiplyScalar(power) });
-    this.lights.set(power, known);
+  /** A light, `power` times as bright as white paper. */
+  light(power: number, color = AMBER) {
+    const key = `${color} ${power}`,
+      known = this.lights.get(key) ?? new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power) });
+    this.lights.set(key, known);
     return known;
   }
   dispose() {
