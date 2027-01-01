@@ -3,8 +3,8 @@ import { COUNT_SCRIPT, canvasSize, gpuObjects, readCounts } from "@johnmorrisdot
 import { expect, type Page, test } from "@playwright/test";
 import { shows } from "./shows.ts";
 
-async function drew(page: Page, ms: number) {
-  const before = await readCounts(page);
+async function drew(page: Page, ms: number, before?: Awaited<ReturnType<typeof readCounts>>) {
+  before ??= await readCounts(page);
   await page.waitForTimeout(ms);
   const after = await readCounts(page);
   return { draws: after.draws - before.draws, asked: after.rafRequests - before.rafRequests, ran: after.rafCallbacks - before.rafCallbacks };
@@ -22,7 +22,7 @@ test("one frame waits at a time while they move", async ({ page }) => {
   expect(Math.abs(asked - ran)).toBeLessThanOrEqual(1);
 });
 
-test("nothing is drawn while paused", async ({ page }) => {
+async function paused(page: Page) {
   await page.addInitScript(() => {
     document.addEventListener(
       "hito-ready",
@@ -32,6 +32,9 @@ test("nothing is drawn while paused", async ({ page }) => {
         const fence = gl.fenceSync.bind(gl);
         gl.fenceSync = (...args) => {
           const sync = fence(...args);
+          if (!sync) return sync;
+          canvas.dataset.scene = document.querySelector("hito-people")!.dataset.shows;
+          canvas.dataset.frames = String(Number(canvas.dataset.frames ?? 0) + 1);
           canvas.dataset.drawn = `${canvas.style.width} ${canvas.style.height}`;
           return sync;
         };
@@ -52,6 +55,15 @@ test("nothing is drawn while paused", async ({ page }) => {
     undefined,
     { timeout: 60_000 },
   );
+  const canvas = page.locator("#scene canvas");
+  await canvas.evaluate((node) => {
+    node.dataset.frames = "0";
+  });
+  return canvas;
+}
+
+test("nothing is drawn or scheduled while paused", async ({ page }) => {
+  await paused(page);
   const before = await readCounts(page);
   await page.evaluate(() => {
     const box = document.querySelector("#scene")!.shadowRoot!.querySelector<HTMLElement>(".view")!;
@@ -60,9 +72,90 @@ test("nothing is drawn while paused", async ({ page }) => {
     document.querySelector("#turn")!.dispatchEvent(new Event("kazoku-viewchange"));
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await page.waitForTimeout(2500);
-  expect((await readCounts(page)).draws).toBe(before.draws);
+  expect(await drew(page, 2500, before)).toEqual({ draws: 0, asked: 0, ran: 0 });
 });
+
+test("a change of display alone redraws at the new resolution", async ({ page }) => {
+  const canvas = await paused(page);
+  const width = await canvas.evaluate((node) => node.clientWidth);
+  const display = await page.context().newCDPSession(page);
+  for (const [count, deviceScaleFactor] of [2, 1].entries()) {
+    await display.send("Emulation.setDeviceMetricsOverride", { ...page.viewportSize()!, mobile: false, deviceScaleFactor });
+    await expect(canvas).toHaveAttribute("data-frames", String(count + 1));
+    await expect(canvas).toHaveAttribute("width", String(width * deviceScaleFactor));
+  }
+});
+
+test("a pan keeps the same number of pixels after a resize", async ({ page }) => {
+  const canvas = await paused(page);
+  const pan = () => page.evaluate(() => document.querySelector("hito-people")!.drive({ panX: 50, panY: 20 }));
+  await pan();
+  await expect(canvas).toHaveAttribute("data-frames", "1");
+  await page.locator("#scene .view").evaluate((box) => {
+    box.style.height = `${Math.floor(box.clientHeight * 0.7)}px`;
+  });
+  await expect(canvas).toHaveAttribute("data-frames", "2");
+  const resized = await canvas.screenshot();
+  await page.evaluate(() => document.querySelector("hito-people")!.resetView());
+  await expect(canvas).toHaveAttribute("data-frames", "3");
+  expect(resized.equals(await canvas.screenshot())).toBe(false);
+  await pan();
+  await expect(canvas).toHaveAttribute("data-frames", "4");
+  expect(resized.equals(await canvas.screenshot())).toBe(true);
+});
+
+test("a restored canvas draws again while paused", async ({ page }) => {
+  const canvas = await paused(page);
+  await canvas.evaluate((node: HTMLCanvasElement) => {
+    const loss = node.getContext("webgl2")!.getExtension("WEBGL_lose_context")!;
+    node.addEventListener("webglcontextlost", () => setTimeout(() => loss.restoreContext(), 0), { once: true });
+    loss.loseContext();
+  });
+  await expect(canvas).toHaveAttribute("data-frames", "1", { timeout: 30_000 });
+});
+
+test("a slow scene change draws only the replacement", async ({ page }) => {
+  const canvas = await paused(page);
+  await page.evaluate(() => document.querySelector("hito-people")!.drive({ yaw: 30 }));
+  await expect(canvas).toHaveAttribute("data-frames", "1");
+  await page.route("**/parts/*.js", async (route) => {
+    await page.waitForTimeout(750);
+    await route.continue();
+  }, { times: 1 });
+  await page.locator('#cards [data-value="robots"]').click();
+  await expect(canvas).toHaveAttribute("data-scene", /^robots /, { timeout: 60_000 });
+  await expect(canvas).toHaveAttribute("data-frames", "2");
+});
+
+test("after a pause a turn draws on the first free frame", async ({ page }) => {
+  const canvas = await paused(page);
+  await canvas.evaluate((node: HTMLCanvasElement) => node.getContext("webgl2")!.finish());
+  await page.waitForTimeout(1100);
+  const frames = await canvas.evaluate(async (node) => {
+    document.querySelector("hito-people")!.drive({ yaw: 30 });
+    await new Promise(requestAnimationFrame);
+    return node.dataset.frames;
+  });
+  expect(frames).toBe("1");
+});
+
+for (const action of ["release", "reset"]) {
+  test(`a repeated ${action} at the starting view stays still`, async ({ page }) => {
+    const canvas = await paused(page);
+    const front = () => page.evaluate((action) => {
+      const people = document.querySelector("hito-people")!;
+      if (action === "release") people.drive(null);
+      else people.resetView();
+    }, action);
+    await page.evaluate(() => document.querySelector("hito-people")!.drive({ yaw: 30 }));
+    await expect(canvas).toHaveAttribute("data-frames", "1");
+    await front();
+    await expect(canvas).toHaveAttribute("data-frames", "2");
+    const before = await readCounts(page);
+    await front();
+    expect(await drew(page, 500, before)).toEqual({ draws: 0, asked: 0, ran: 0 });
+  });
+}
 
 test("nothing is drawn out of sight", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
